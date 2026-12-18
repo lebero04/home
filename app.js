@@ -1,4 +1,9 @@
-const TODAY = new Date('2026-09-11T12:00:00');
+const TODAY = new Date();
+// Add a month by creating its data file and listing it here, oldest first.
+const MONTHS = [
+  {id:'2026-09', year:2026, month:8, meals:MEALS, dayIngr:DAY_INGR, weeks:WEEKS, master:MASTER},
+  JANUARY_2027
+];
 const STORAGE = {
   dinnerEdits: 'owenHome.dinnerEdits.v1',
   shoppingChecks: 'owenHome.shoppingChecks.v1',
@@ -9,7 +14,7 @@ const STORAGE = {
 const state = {
   tab: 'dinner',
   shoppingMode: 'weekly',
-  activeWeek: weekForDay(TODAY.getDate()),
+  ...startingView(),
   dinnerEdits: readJSON(STORAGE.dinnerEdits, {}),
   checks: readJSON(STORAGE.shoppingChecks, {}),
   customItems: readJSON(STORAGE.customItems, [])
@@ -19,15 +24,26 @@ function readJSON(key, fallback){
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 }
 function writeJSON(key, value){ localStorage.setItem(key, JSON.stringify(value)); }
-function weekForDay(day){
-  const idx = WEEKS.findIndex(w => w.days.includes(day));
-  return idx >= 0 ? idx : 0;
+// Open on the current month; between planned months, open on the next one.
+function startingView(){
+  const now = TODAY.getFullYear()*12 + TODAY.getMonth();
+  const found = MONTHS.findIndex(m => m.year*12 + m.month >= now);
+  const monthIdx = found >= 0 ? found : MONTHS.length-1;
+  const m = MONTHS[monthIdx];
+  const week = m.year*12 + m.month === now ? m.weeks.findIndex(w => w.days.includes(TODAY.getDate())) : 0;
+  return {monthIdx, activeWeek: Math.max(week,0)};
 }
-function dayLabel(day){ return new Date(2026,8,day).toLocaleDateString('en-US',{weekday:'short'}); }
+function current(){ return MONTHS[state.monthIdx]; }
+function monthName(){ return new Date(current().year,current().month,1).toLocaleDateString('en-US',{month:'long'}); }
+function isToday(day){ return new Date(current().year,current().month,day).toDateString() === TODAY.toDateString(); }
+// September keeps its original storage keys so existing edits and checks survive.
+function scoped(key){ return current().id === '2026-09' ? key : `${current().id}|${key}`; }
+function dayLabel(day){ return new Date(current().year,current().month,day).toLocaleDateString('en-US',{weekday:'short'}); }
 function mealFor(day){
-  const base = MEALS[day] || {};
-  const edited = state.dinnerEdits[day];
-  return {...base, meal: edited !== undefined ? edited : base.meal};
+  const base = current().meals[day] || {};
+  const edited = state.dinnerEdits[scoped(day)];
+  if(edited === undefined || edited === base.meal) return base;
+  return {...base, meal: edited, link: undefined};
 }
 
 const panel = document.getElementById('panel');
@@ -59,6 +75,7 @@ function setTab(tab){
     b.classList.toggle('active',active);
     b.setAttribute('aria-pressed',String(active));
   });
+  renderMonthNav();
   if(tab==='dinner') renderDinner(); else renderShopping();
 }
 
@@ -68,16 +85,31 @@ document.getElementById('closeBtn').addEventListener('click',closePanel);
 scrim.addEventListener('click',closePanel);
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closePanel(); });
 
+function renderMonthNav(){
+  document.getElementById('monthLabel').textContent = `${monthName()} ${current().year}`;
+  document.getElementById('prevMonth').disabled = state.monthIdx === 0;
+  document.getElementById('nextMonth').disabled = state.monthIdx === MONTHS.length-1;
+}
+function changeMonth(step){
+  const next = state.monthIdx + step;
+  if(!MONTHS[next]) return;
+  state.monthIdx = next; state.activeWeek = 0;
+  renderMonthNav(); renderDinner(); renderShopping();
+}
+document.getElementById('prevMonth').addEventListener('click',()=>changeMonth(-1));
+document.getElementById('nextMonth').addEventListener('click',()=>changeMonth(1));
+
 function renderDinner(){
   const wrap = document.getElementById('dinnerList');
   const monthWrap = document.getElementById('monthGrid');
-  const wk = WEEKS[state.activeWeek];
+  const wk = current().weeks[state.activeWeek];
+  renderWeekButtons(document.getElementById('dinnerWeeks'));
   document.getElementById('dinnerRangeLabel').textContent = `${wk.label.toUpperCase()} · ${wk.range.toUpperCase()}`;
   wrap.innerHTML='';
   wk.days.forEach(day=>{
     const info=mealFor(day);
     const card=document.createElement('article');
-    card.className='dinner-card'+(day===TODAY.getDate()?' today-card':'');
+    card.className='dinner-card'+(isToday(day)?' today-card':'');
     const display = info.meal || info.note || (info.prep ? 'Chicken & rice meal prep' : 'No dinner planned');
     const note = info.meal && info.note ? info.note : info.noshop ? 'No shopping needed' : '';
     const tags=[];
@@ -85,8 +117,8 @@ function renderDinner(){
     if(info.tag==='lunch') tags.push('<span class="tag lunch">lunch extra</span>');
     if(info.prep) tags.push('<span class="tag prep">meal prep</span>');
     card.innerHTML=`<div class="date-chip"><span class="dow">${dayLabel(day).toUpperCase()}</span><span class="num">${day}</span></div>
-      <div><div class="meal-name">${escapeHTML(display)}</div>${note?`<div class="meal-note">${escapeHTML(note)}</div>`:''}${tags.length?`<div class="meal-tags">${tags.join('')}</div>`:''}</div>
-      <button class="edit-btn" aria-label="Edit dinner for September ${day}">✎</button>`;
+      <div><div class="meal-name">${escapeHTML(display)}</div>${note?`<div class="meal-note">${escapeHTML(note)}</div>`:''}${info.link?`<a class="recipe-link" href="${escapeAttr(info.link)}" target="_blank" rel="noopener">Recipe: ${escapeHTML(info.source||'link')} ↗</a>`:''}${tags.length?`<div class="meal-tags">${tags.join('')}</div>`:''}</div>
+      <button class="edit-btn" aria-label="Edit dinner for ${monthName()} ${day}">✎</button>`;
     card.querySelector('.edit-btn').addEventListener('click',()=>editDinner(card,day,display));
     wrap.appendChild(card);
   });
@@ -97,11 +129,11 @@ function editDinner(card,day,current){
   if(card.querySelector('.edit-row')) return;
   const row=document.createElement('div');
   row.className='edit-row';
-  row.innerHTML=`<input aria-label="Dinner for September ${day}" value="${escapeAttr(current)}"><button class="save-btn">Save</button><button class="cancel-btn">Cancel</button>`;
+  row.innerHTML=`<input aria-label="Dinner for ${monthName()} ${day}" value="${escapeAttr(current)}"><button class="save-btn">Save</button><button class="cancel-btn">Cancel</button>`;
   card.appendChild(row);
   const input=row.querySelector('input');input.focus();input.select();
   const save=()=>{
-    state.dinnerEdits[day]=input.value.trim();
+    state.dinnerEdits[scoped(day)]=input.value.trim();
     writeJSON(STORAGE.dinnerEdits,state.dinnerEdits);
     renderDinner();
   };
@@ -113,10 +145,11 @@ function editDinner(card,day,current){
 function renderMonth(wrap){
   const dow=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   let html=`<div class="calendar-head">${dow.map(d=>`<div>${d}</div>`).join('')}</div><div class="calendar-grid">`;
-  for(let i=0;i<2;i++) html+='<div class="calendar-day empty"></div>';
-  for(let day=1;day<=30;day++){
+  const {year,month}=current();
+  for(let i=0;i<new Date(year,month,1).getDay();i++) html+='<div class="calendar-day empty"></div>';
+  for(let day=1;day<=new Date(year,month+1,0).getDate();day++){
     const info=mealFor(day); const label=info.meal||info.note||(info.prep?'Meal prep':'—');
-    html+=`<div class="calendar-day ${info.noshop?'noshop':''} ${day===TODAY.getDate()?'current':''}"><div class="daynum">${day}</div><div class="mini-meal">${escapeHTML(label)}</div></div>`;
+    html+=`<div class="calendar-day ${info.noshop?'noshop':''} ${isToday(day)?'current':''}"><div class="daynum">${day}</div><div class="mini-meal">${escapeHTML(label)}</div></div>`;
   }
   html+='</div>';wrap.innerHTML=html;
 }
@@ -126,7 +159,8 @@ document.getElementById('calendarToggle').addEventListener('click',e=>{
   const list=document.getElementById('dinnerList');
   const opening=grid.classList.contains('hidden');
   grid.classList.toggle('hidden',!opening);list.classList.toggle('hidden',opening);
-  e.currentTarget.textContent=opening?'This week':'Full month';
+  document.getElementById('dinnerWeeks').classList.toggle('hidden',opening);
+  e.currentTarget.textContent=opening?'By week':'Full month';
 });
 
 function renderShopping(){
@@ -145,8 +179,12 @@ document.querySelectorAll('.mode-btn').forEach(b=>b.addEventListener('click',()=
 function renderWeekSelector(){
   const wrap=document.getElementById('weekSelector');
   wrap.style.display = state.shoppingMode==='weekly' ? 'flex' : 'none';
+  renderWeekButtons(wrap);
+}
+
+function renderWeekButtons(wrap){
   wrap.innerHTML='';
-  WEEKS.forEach((w,idx)=>{
+  current().weeks.forEach((w,idx)=>{
     const b=document.createElement('button');b.className='week-btn'+(idx===state.activeWeek?' active':'');
     b.innerHTML=`<strong>${w.label}</strong><span>${w.range}</span>`;
     b.addEventListener('click',()=>{state.activeWeek=idx;renderShopping();renderDinner();});
@@ -155,28 +193,50 @@ function renderWeekSelector(){
 }
 
 function renderWeekly(wrap){
-  const week=WEEKS[state.activeWeek];
-  const days=week.days.filter(day=>DAY_INGR[day]?.length);
-  if(!days.length){wrap.innerHTML='<div class="empty-note">Nothing to shop for this week — eating out, beach days, or no dinner planned yet.</div>';return;}
-  const agg={};
-  days.forEach(day=>DAY_INGR[day].forEach(it=>{
-    const key=it.i.toLowerCase();
-    if(!agg[key]) agg[key]={name:it.i,cat:it.c,qtys:[]};
-    agg[key].qtys.push(it.q);
-  }));
+  const week=current().weeks[state.activeWeek], dayIngr=current().dayIngr;
+  const days=week.days.filter(day=>dayIngr[day]?.length);
+  if(!days.length){wrap.innerHTML='<div class="empty-note">Nothing to shop for this week — eating out or no dinner planned yet.</div>';return;}
+  const agg=addUp(days);
   const cats={};Object.values(agg).forEach(it=>(cats[it.cat]??=[]).push(it));
   Object.entries(cats).forEach(([cat,items])=>{
     const block=document.createElement('section');block.className='cat-block';
     block.innerHTML=`<h3 class="cat-title">${escapeHTML(cat)}</h3>`;
-    items.forEach((it,idx)=>block.appendChild(checkRow(`weekly|${state.activeWeek}|${cat}|${it.name}`,it.name,it.qtys.join(' + '))));
+    items.forEach((it,idx)=>block.appendChild(checkRow(scoped(`weekly|${state.activeWeek}|${cat}|${it.name}`),it.name,sumQty(it.qtys))));
     wrap.appendChild(block);
   });
 }
 
+// Gather every ingredient for the given days, keyed by name.
+function addUp(days){
+  const agg={};
+  days.forEach(day=>(current().dayIngr[day]||[]).forEach(it=>{
+    const key=it.i.toLowerCase();
+    (agg[key]??={name:it.i,cat:it.c,qtys:[]}).qtys.push(it.q);
+  }));
+  return agg;
+}
+// "1 lb" + "1.5 lbs" -> "2.5 lbs"; anything that isn't a plain number and unit is listed as written.
+function sumQty(qtys){
+  const sums=new Map(), text=new Set(), plural={bunch:'bunches',box:'boxes',loaf:'loaves'}, fixed=['oz','tbsp','tsp','ml'];
+  qtys.forEach(q=>{
+    const m=/^(\d+(?:\.\d+)?)(?: ([a-z]+))?$/i.exec(q);
+    if(!m){text.add(q);return;}
+    const u=m[2]||'', unit=Object.keys(plural).find(k=>plural[k]===u)||(fixed.includes(u)?u:u.replace(/s$/,''));
+    sums.set(unit,(sums.get(unit)||0)+Number(m[1]));
+  });
+  return [...[...sums].map(([u,n])=>`${n} ${n>1&&u&&!fixed.includes(u)?plural[u]||u+'s':u}`.trim()),...text].join(' + ');
+}
+function masterFor(m){
+  if(m.master) return m.master;
+  const cats={};
+  Object.values(addUp(Object.keys(m.dayIngr))).forEach(it=>(cats[it.cat]??=[]).push([it.name,sumQty(it.qtys)]));
+  return Object.entries(cats).map(([cat,items])=>({cat,items}));
+}
+
 function renderMaster(wrap){
-  MASTER.forEach(block=>{
+  masterFor(current()).forEach(block=>{
     const el=document.createElement('section');el.className='cat-block';el.innerHTML=`<h3 class="cat-title">${escapeHTML(block.cat)}</h3>`;
-    block.items.forEach((it,idx)=>el.appendChild(checkRow(`master|${block.cat}|${idx}`,it[0],it[1])));
+    block.items.forEach((it,idx)=>el.appendChild(checkRow(scoped(`master|${block.cat}|${idx}`),it[0],it[1])));
     wrap.appendChild(el);
   });
 }
@@ -227,5 +287,6 @@ document.getElementById('helpBtn').addEventListener('click',showTip);
 document.getElementById('dismissTip').addEventListener('click',hideTip);
 if(!localStorage.getItem(STORAGE.tipSeen)) setTimeout(showTip,450);
 
+renderMonthNav();
 renderDinner();
 renderShopping();

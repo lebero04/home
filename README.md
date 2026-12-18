@@ -28,6 +28,7 @@ Then visit `http://localhost:8000`.
 - `styles.css` — responsive placement and UI styling
 - `app.js` — interactions, editing, local persistence
 - `data.js` — September 2026 meal/shopping data from the supplied planner
+- `data-2027-01.js` — January 2027 menu and ingredients (new months are listed in `MONTHS` in `app.js`)
 - `assets/room.png` — room illustration
 - `preview.html` — self-contained preview you can open directly
 - `.nojekyll` — tells GitHub Pages to serve files as-is
