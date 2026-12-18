@@ -71,11 +71,11 @@ h1{font-family:'Fraunces',serif;font-weight:600;font-size:30px;line-height:1.05;
 .edit-row button{border:0;border-radius:9px;padding:8px 10px;font-weight:700}.save-btn{background:#252620;color:white}.cancel-btn{background:#eee8dc;color:var(--muted)}
 .month-grid-wrap{margin-top:4px}
 .hidden{display:none!important}
-.calendar-head,.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.calendar-head,.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .calendar-head div{text-align:center;font-size:10px;color:var(--muted);padding:6px 0;font-weight:700}
 .calendar-day{min-height:68px;background:white;border:1px solid var(--line);border-radius:9px;padding:6px;font-size:10.5px;overflow:hidden}
 .calendar-day.empty{background:transparent;border-color:transparent}.calendar-day.noshop{background:repeating-linear-gradient(135deg,#fff,#fff 6px,#f5f1e8 6px,#f5f1e8 12px)}
-.calendar-day .daynum{font-weight:800;margin-bottom:5px}.calendar-day .mini-meal{line-height:1.25;color:#474841}.calendar-day.current{outline:2px solid rgba(184,75,51,.45)}
+.calendar-day .daynum{font-weight:800;margin-bottom:5px}.calendar-day .mini-meal{line-height:1.25;overflow-wrap:anywhere;hyphens:auto;color:#474841}.calendar-day.current{outline:2px solid rgba(184,75,51,.45)}
 .shopping-mode{display:flex;background:#ece6da;border-radius:999px;padding:4px;margin-bottom:14px}.mode-btn{flex:1;border-radius:999px;padding:8px 10px;font-size:12px;font-weight:700}.mode-btn.active{background:white;color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.07)}
 .progress-wrap{margin-bottom:13px}.progress-copy{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-bottom:6px}.text-btn{padding:0;font-size:11.5px;text-decoration:underline;text-underline-offset:3px}.progress-track{height:5px;background:#ded7ca;border-radius:99px;overflow:hidden}.progress-fill{height:100%;width:0;background:var(--accent);transition:.2s}
 .week-selector{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px;scrollbar-width:none}.week-selector::-webkit-scrollbar{display:none}.week-btn{flex:0 0 auto;border:1px solid var(--line);background:white;border-radius:10px;padding:8px 9px;text-align:left}.week-btn strong{display:block;font-size:11px}.week-btn span{font-size:9.5px;color:var(--muted)}.week-btn.active{border-color:rgba(184,75,51,.55);background:#fbebe6}
