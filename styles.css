@@ -46,6 +46,10 @@ h1{font-family:'Fraunces',serif;font-weight:600;font-size:30px;line-height:1.05;
 .month-nav button{width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:white;color:var(--ink);font-size:20px;line-height:1}
 .month-nav button:disabled{opacity:.3;cursor:default}
 .recipe-link{display:inline-block;font-size:11.5px;color:var(--accent);margin-top:4px}
+.dinner-card:has(.cook-plan[open]){align-items:start}
+.cook-plan{font-size:12.5px;line-height:1.45;margin-top:6px}
+.cook-plan summary{cursor:pointer;font-weight:700;padding:4px 0}
+.cook-plan ol{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:8px}
 .tab-panel{display:none}
 .tab-panel.active{display:block}
 .section-row{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:12px}

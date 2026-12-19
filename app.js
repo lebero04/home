@@ -43,7 +43,7 @@ function mealFor(day){
   const base = current().meals[day] || {};
   const edited = state.dinnerEdits[scoped(day)];
   if(edited === undefined || edited === base.meal) return base;
-  return {...base, meal: edited, link: undefined};
+  return {...base, meal: edited, link: undefined, steps: undefined};
 }
 
 const panel = document.getElementById('panel');
@@ -117,7 +117,7 @@ function renderDinner(){
     if(info.tag==='lunch') tags.push('<span class="tag lunch">lunch extra</span>');
     if(info.prep) tags.push('<span class="tag prep">meal prep</span>');
     card.innerHTML=`<div class="date-chip"><span class="dow">${dayLabel(day).toUpperCase()}</span><span class="num">${day}</span></div>
-      <div><div class="meal-name">${escapeHTML(display)}</div>${note?`<div class="meal-note">${escapeHTML(note)}</div>`:''}${info.link?`<a class="recipe-link" href="${escapeAttr(info.link)}" target="_blank" rel="noopener">Recipe: ${escapeHTML(info.source||'link')} ↗</a>`:''}${tags.length?`<div class="meal-tags">${tags.join('')}</div>`:''}</div>
+      <div><div class="meal-name">${escapeHTML(display)}</div>${note?`<div class="meal-note">${escapeHTML(note)}</div>`:''}${info.link?`<a class="recipe-link" href="${escapeAttr(info.link)}" target="_blank" rel="noopener">Recipe: ${escapeHTML(info.source||'link')} ↗</a>`:''}${info.steps?`<details class="cook-plan"><summary>Cooking plan</summary><ol>${info.steps.map(s=>`<li>${escapeHTML(s)}</li>`).join('')}</ol></details>`:''}${tags.length?`<div class="meal-tags">${tags.join('')}</div>`:''}</div>
       <button class="edit-btn" aria-label="Edit dinner for ${monthName()} ${day}">✎</button>`;
     card.querySelector('.edit-btn').addEventListener('click',()=>editDinner(card,day,display));
     wrap.appendChild(card);
