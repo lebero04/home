@@ -9,9 +9,22 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=2027-01b" />
+  <link rel="stylesheet" href="private.css?v=1" />
 </head>
 <body>
-  <main class="room-shell" aria-label="Interactive home dashboard">
+  <div class="gate" id="gate">
+    <div class="gate-card">
+      <div class="eyebrow">OWEN HOME</div>
+      <h1>Private</h1>
+      <p id="gateMsg">Checking your sign-in…</p>
+      <form id="gateForm" class="hidden">
+        <input id="gateEmail" type="email" placeholder="you@owenleber.com" autocomplete="email" required />
+        <button type="submit">Email me a sign-in link</button>
+      </form>
+    </div>
+  </div>
+
+  <main class="room-shell hidden" id="room" aria-label="Interactive home dashboard">
     <img class="room-image" src="assets/room.png" alt="Illustrated open-plan living room and kitchen" />
     <div class="room-shade" aria-hidden="true"></div>
 
@@ -20,7 +33,11 @@
         <div class="eyebrow">OWEN HOME</div>
         <div class="today" id="todayLabel"></div>
       </div>
-      <button class="help-btn" id="helpBtn" aria-label="How this works">?</button>
+      <div class="top-actions">
+        <button class="pill-btn" id="closetBtn">👔 Closet</button>
+        <button class="pill-btn" id="signOutBtn" aria-label="Sign out">Sign out</button>
+        <button class="help-btn" id="helpBtn" aria-label="How this works">?</button>
+      </div>
     </header>
 
     <!-- Hotspot deliberately uses percentages so it stays attached to the dining table as the image scales. -->
@@ -90,6 +107,19 @@
       </section>
     </aside>
 
+    <aside class="closet" id="closet" aria-hidden="true" aria-label="My closet">
+      <div class="panel-header">
+        <div>
+          <div class="eyebrow panel-eyebrow">MY CLOSET</div>
+          <h1>Closet</h1>
+        </div>
+        <button class="close-btn" id="closetClose" aria-label="Close">×</button>
+      </div>
+      <div class="closet-filters" id="closetFilters" role="group" aria-label="Show"></div>
+      <div id="closetList"><p class="section-copy">Loading…</p></div>
+      <p class="section-copy closet-foot">Tell Claude what you bought, returned or sent to the tailor and it updates here.</p>
+    </aside>
+
     <div class="tip" id="tip">
       <strong>Your room is the menu.</strong>
       <span>Use the controls sitting on the kitchen table. More objects can become tools later.</span>
@@ -97,8 +127,7 @@
     </div>
   </main>
 
-  <script src="data.js"></script>
-  <script src="data-2027-01.js?v=6"></script>
-  <script src="app.js?v=2027-01b"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js?v=1"></script>
 </body>
 </html>

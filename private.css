@@ -1,0 +1,32 @@
+/* Sign-in gate and closet panel. */
+.gate{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#171713;padding:24px}
+.gate-card{width:min(380px,100%);background:var(--paper);color:var(--ink);border-radius:24px;box-shadow:var(--shadow);padding:28px}
+.gate-card .eyebrow{color:var(--muted)}
+.gate-card p{color:var(--muted);margin:10px 0 18px;line-height:1.45}
+.gate-card form{display:flex;flex-direction:column;gap:10px}
+.gate-card input{font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:white}
+.gate-card button{font:inherit;font-weight:700;padding:12px 14px;border:0;border-radius:12px;background:var(--ink);color:white;cursor:pointer}
+
+.top-actions{display:flex;gap:8px;align-items:center}
+.pill-btn{border:0;height:38px;padding:0 14px;border-radius:19px;background:rgba(255,255,255,.88);color:#262821;font:inherit;font-weight:700;font-size:13px;box-shadow:0 8px 28px rgba(0,0,0,.15);backdrop-filter:blur(14px);cursor:pointer;text-shadow:none}
+
+.closet{position:absolute;z-index:10;top:16px;left:16px;bottom:16px;width:min(480px,calc(100vw - 32px));background:rgba(251,248,241,.97);border-radius:24px;box-shadow:var(--shadow);padding:22px;overflow:auto;transform:translateX(calc(-100% - 40px));transition:transform .34s cubic-bezier(.22,.8,.28,1);backdrop-filter:blur(18px)}
+.closet.open{transform:translateX(0)}
+.closet-filters{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+.closet-cat{margin:18px 0 8px}
+.closet-item{background:white;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.closet-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.closet-sub{color:var(--ink);font-size:14px;margin-top:3px}
+.closet-meta{color:var(--muted);font-size:12px;margin-top:4px}
+.closet-pill{flex:none;font-size:11px;font-weight:700;padding:3px 8px;border-radius:10px;background:#eee8dc;color:var(--ink)}
+.closet-ordered{background:#f3e3c8;color:#7a4b12}
+.closet-tailoring{background:#e5dff0;color:var(--purple)}
+.closet-owned{background:#dfe8dc;color:var(--green)}
+.closet-donate{background:#f2dcd6;color:var(--accent)}
+.closet-foot{margin-top:16px}
+
+@media (max-width: 700px){
+  .closet{top:auto;left:0;right:0;bottom:0;width:100%;height:min(78dvh,720px);border-radius:24px 24px 0 0;padding:16px 16px 24px;transform:translateY(calc(100% + 20px))}
+  .closet.open{transform:translateY(0)}
+  .pill-btn{height:34px;padding:0 11px;font-size:12px}
+}

@@ -1,9 +1,6 @@
 const TODAY = new Date();
-// Add a month by creating its data file and listing it here, oldest first.
-const MONTHS = [
-  {id:'2026-09', year:2026, month:8, meals:MEALS, dayIngr:DAY_INGR, weeks:WEEKS, master:MASTER},
-  JANUARY_2027
-];
+// Months load from Supabase after sign-in (see auth.js), oldest first.
+const MONTHS = window.SITE_MONTHS || [];
 const STORAGE = {
   dinnerEdits: 'owenHome.dinnerEdits.v1',
   shoppingChecks: 'owenHome.shoppingChecks.v1',
