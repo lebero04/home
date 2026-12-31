@@ -86,3 +86,5 @@
 .ingr-list ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:3px}.ingr-list b{display:inline-block;min-width:4.5em;font-weight:700}
 .pantry-check{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#fff1c9;color:#7a4b00;font-size:10.5px;font-weight:700;vertical-align:middle;white-space:nowrap}
 .list-intro{margin:0 0 10px}
+.swap-note{display:block;margin:1px 0 2px 4.5em;font-size:11.5px;font-style:italic;color:#b5541c}
+.ingr-list li.has-swap{background:#fff6ec;border-radius:6px;padding:2px 4px}

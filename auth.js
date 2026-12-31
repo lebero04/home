@@ -45,7 +45,7 @@ async function start(){
   }
   window.SITE_MONTHS = data.map((r) => r.data);
   const s = document.createElement('script');
-  s.src = 'app.js?v=2027-01h';
+  s.src = 'app.js?v=2027-01i';
   s.onload = () => { gate.classList.add('hidden'); room.classList.remove('hidden'); };
   document.body.appendChild(s);
   const c = document.createElement('script');
