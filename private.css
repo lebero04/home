@@ -30,3 +30,11 @@
   .closet.open{transform:translateY(0)}
   .pill-btn{height:34px;padding:0 11px;font-size:12px}
 }
+
+/* Menu extras */
+.sweets-box{background:white;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px}
+.sweet-item{margin-top:8px}
+.sweet-item .meal-name{display:block;font-size:15px}
+.recipe-src{font-size:12px;color:var(--muted);margin-top:3px}
+.meal-extra{font-size:12px;color:var(--muted);margin-top:3px}
+.month-note{margin:0 0 10px}

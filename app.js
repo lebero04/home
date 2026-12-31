@@ -103,6 +103,15 @@ function renderDinner(){
   renderWeekButtons(document.getElementById('dinnerWeeks'));
   document.getElementById('dinnerRangeLabel').textContent = `${wk.label.toUpperCase()} · ${wk.range.toUpperCase()}`;
   wrap.innerHTML='';
+  const mo=current();
+  if(mo.preliminary||mo.note){
+    const p=document.createElement('p'); p.className='section-copy month-note'; p.textContent=mo.note||'Preliminary plan'; wrap.appendChild(p);
+  }
+  if(mo.sweets&&mo.sweets.length){
+    const box=document.createElement('section'); box.className='sweets-box';
+    box.innerHTML=`<div class="section-kicker">THIS MONTH'S SWEETS</div>`+mo.sweets.map(s=>`<div class="sweet-item"><span class="meal-name">${escapeHTML(s.meal)}</span>${s.link?`<a class="recipe-link" href="${escapeAttr(s.link)}" target="_blank" rel="noopener">Recipe: ${escapeHTML(s.source||'link')} ↗</a>`:s.source?`<div class="recipe-src">Recipe: ${escapeHTML(s.source)}</div>`:''}</div>`).join('');
+    wrap.appendChild(box);
+  }
   wk.days.forEach(day=>{
     const info=mealFor(day);
     const card=document.createElement('article');
@@ -114,7 +123,7 @@ function renderDinner(){
     if(info.tag==='lunch') tags.push('<span class="tag lunch">lunch extra</span>');
     if(info.prep) tags.push('<span class="tag prep">meal prep</span>');
     card.innerHTML=`<div class="date-chip"><span class="dow">${dayLabel(day).toUpperCase()}</span><span class="num">${day}</span></div>
-      <div><div class="meal-name">${escapeHTML(display)}</div>${note?`<div class="meal-note">${escapeHTML(note)}</div>`:''}${info.link?`<a class="recipe-link" href="${escapeAttr(info.link)}" target="_blank" rel="noopener">Recipe: ${escapeHTML(info.source||'link')} ↗</a>`:''}${info.steps?`<details class="cook-plan"><summary>Cooking plan</summary><ol>${info.steps.map(s=>`<li>${escapeHTML(s)}</li>`).join('')}</ol></details>`:''}${tags.length?`<div class="meal-tags">${tags.join('')}</div>`:''}</div>
+      <div><div class="meal-name">${escapeHTML(display)}</div>${note?`<div class="meal-note">${escapeHTML(note)}</div>`:''}${info.link?`<a class="recipe-link" href="${escapeAttr(info.link)}" target="_blank" rel="noopener">Recipe: ${escapeHTML(info.source||'link')} ↗</a>`:info.source?`<div class="recipe-src">Recipe: ${escapeHTML(info.source)}</div>`:''}${info.breakfast?`<div class="meal-extra">Breakfast: ${escapeHTML(info.breakfast)}</div>`:''}${info.lunch?`<div class="meal-extra">Lunch: ${escapeHTML(info.lunch)}</div>`:''}${info.steps?`<details class="cook-plan"><summary>Cooking plan</summary><ol>${info.steps.map(s=>`<li>${escapeHTML(s)}</li>`).join('')}</ol></details>`:''}${tags.length?`<div class="meal-tags">${tags.join('')}</div>`:''}</div>
       <button class="edit-btn" aria-label="Edit dinner for ${monthName()} ${day}">✎</button>`;
     card.querySelector('.edit-btn').addEventListener('click',()=>editDinner(card,day,display));
     wrap.appendChild(card);
