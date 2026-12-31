@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#040807" />
+  <title>Fantasy · Owen Home</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+:root { --font-anthropic-sans: Inter, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; --font-anthropic-serif: Georgia, serif;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 16px; --cds-gap-lg: 24px; --cds-gap-xl: 32px;
+  --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 16px; --cds-radius: 6px;
+  --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 18px; --cds-font-size-title: 28px; --cds-font-weight-medium: 500; }
+html, body { margin: 0; background: #040807; }
+
+.ol { display: flex; flex-direction: column; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+.ol-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.ol-lede { color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; max-width: 60ch; }
+.ol-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+.ol-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.ol-tile-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; }
+.ol-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; margin: var(--cds-gap-xs) 0; min-height: 1.3em; }
+.ol-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; }
+.ol-h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-sm); }
+.ol-h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-md) 0 var(--cds-gap-xs); }
+.ol-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-md); }
+.ol-bars { display: flex; flex-direction: column; gap: var(--cds-gap-sm); min-height: 120px; }
+.ol-bar-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--cds-gap-sm); font-size: var(--cds-font-size-caption); }
+.ol-bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ol-bar-val { font-variant-numeric: tabular-nums; color: var(--color-fg-muted); }
+.ol-track { grid-column: 1 / -1; height: 8px; background: var(--cds-chart-grid); border-radius: 4px; overflow: hidden; }
+.ol-fill { height: 100%; border-radius: 4px; }
+.ol-table-wrap { overflow-x: auto; }
+.ol-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.ol-table th { text-align: left; color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); padding: 4px 6px; border-bottom: 1px solid var(--color-border-line); }
+.ol-table td { padding: 6px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.ol-num { text-align: right; white-space: nowrap; }
+.ol-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: var(--cds-font-size-body); }
+.ol-list li { display: grid; grid-template-columns: 1.2em minmax(0, 1fr); gap: 6px; }
+.ol-check { color: var(--color-fg-muted); }
+.ol-done { color: var(--color-fg-muted); text-decoration: line-through; }
+.ol-progress { height: 12px; background: var(--cds-chart-grid); border-radius: 6px; overflow: hidden; margin: var(--cds-gap-sm) 0; }
+.ol-habits { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); }
+.ol-habits th { font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 4px 2px; text-align: center; }
+.ol-habits th:first-child, .ol-habits td:first-child { text-align: left; }
+.ol-habits td { padding: 4px 2px; text-align: center; }
+.ol-tick { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg-muted); cursor: pointer; font: inherit; }
+.ol-tick[aria-pressed="true"] { background: var(--color-ok); border-color: var(--color-ok); color: var(--color-bg); }
+.ol-tick:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.ol-err { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+.ol-good { color: var(--color-ok); }
+.ol-warn { color: var(--color-warn); }
+.ol-tabs { position: sticky; top: 0; z-index: 2; display: flex; gap: var(--cds-gap-xs); overflow-x: auto; background: var(--color-bg); padding: var(--cds-pad-sm) 0; border-bottom: 1px solid var(--color-border-line); scrollbar-width: none; }
+.ol-tab { flex: 0 0 auto; font: inherit; font-size: var(--cds-font-size-body); padding: 6px 14px; border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg-muted); cursor: pointer; }
+.ol-tab[aria-selected="true"] { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
+.ol-tab:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.ol-tile-link { cursor: pointer; }
+.ol-today-date { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: calc(var(--cds-font-size-title) * 1.3); margin: 2px 0 var(--cds-gap-sm); }
+.ol-today-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--cds-gap-lg); }
+.ol-today-grid .ol-h3 { margin-top: 0; }
+.ol-dinner { font-size: var(--cds-font-size-heading); margin: 0; }
+.ol-weekbar { display: flex; justify-content: space-between; align-items: center; gap: var(--cds-gap-sm); flex-wrap: wrap; margin-bottom: var(--cds-gap-sm); }
+.ol-weeknav { display: flex; gap: 4px; }
+.ol-navbtn { font: inherit; font-size: var(--cds-font-size-caption); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); cursor: pointer; }
+.ol-navbtn:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.ol-week { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: var(--cds-gap-sm); min-height: 160px; }
+.ol-day { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-sm); display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: var(--cds-font-size-caption); }
+.ol-day-today { border-color: var(--color-fg); box-shadow: inset 0 0 0 1px var(--color-fg); }
+.ol-day-head { font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-body); }
+.ol-day-past { opacity: 0.6; }
+.ol-ev { display: block; overflow-wrap: anywhere; }
+.ol-ev-time { color: var(--color-fg-muted); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.ol-rt { display: block; color: var(--ol-green, var(--color-ok)); overflow-wrap: anywhere; }
+.ol-rt-moved { color: var(--ol-amber, var(--color-warn)); }
+.ol-rt-why { display: block; color: var(--color-fg-muted); font-size: 11px; }
+.ol-shop-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--cds-gap-md); margin-bottom: var(--cds-gap-lg); }
+.ol-shop-opts { list-style: none; margin: var(--cds-gap-xs) 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ol-shop-opt { display: flex; justify-content: space-between; gap: var(--cds-gap-sm); align-items: baseline; border-top: 1px dashed var(--color-border-line); padding-top: 6px; }
+.ol-shop-opt a { color: var(--ol-seafoam, inherit); }
+.ol-pill { font-family: var(--ol-mono, inherit); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; border: 1px solid var(--color-border-line); border-radius: 2px; padding: 1px 6px; color: var(--color-fg-muted); white-space: nowrap; }
+.ol-dinner-cell { margin: 0; overflow-wrap: anywhere; }
+.ol-meal { margin-top: auto; padding-top: 6px; border-top: 1px dashed var(--color-border-line); overflow-wrap: anywhere; }
+.ol-meal a { color: inherit; }
+.ol-huge { font-size: calc(var(--cds-font-size-title) * 1.6); }
+.ol-nw-split { display: flex; gap: var(--cds-gap-xl); }
+.ol-nw-split .ol-sub { margin: 0; }
+.ol-nw-num { margin: 2px 0 0; font-variant-numeric: tabular-nums; font-size: var(--cds-font-size-heading); }
+.ol-legend { display: flex; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: var(--cds-gap-sm) 0 var(--cds-gap-xs); }
+.ol-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.ol-key-budget { background: var(--cds-chart-muted); }
+.ol-key-spent { background: var(--cds-chart-categorical-1, currentColor); }
+.ol-chart { position: relative; min-height: 220px; }
+.ol-chart svg { display: block; width: 100%; }
+.ol-chart text { fill: var(--cds-text-secondary); font-size: 11px; font-family: var(--font-anthropic-sans); }
+.ol-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 8px; font-size: var(--cds-font-size-caption); white-space: nowrap; }
+.ol-tile-link:hover { border-color: var(--color-fg-muted); }
+@media print { .ol-tabs { display: none; } .ol-panel[hidden] { display: block !important; } }
+
+/* ---------- Theme: black, bright green and seafoam ---------- */
+#dash-root { --dash-gutter: 0; }
+.ol {
+  --ol-bg: #040807; --ol-panel: #08110e; --ol-line: #153a31; --ol-green: #39ff88; --ol-seafoam: #5ce1d6;
+  --ol-text: #d6f7ec; --ol-muted: #6fa597; --ol-red: #ff4d6a; --ol-amber: #ffd166;
+  --ol-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  --color-fg: var(--ol-text); --color-fg-muted: var(--ol-muted); --color-bg: var(--ol-bg); --color-panel: var(--ol-panel);
+  --color-border-line: var(--ol-line); --color-ok: var(--ol-green); --color-warn: var(--ol-amber); --color-bad: var(--ol-red);
+  --cds-chart-grid: #0f241e; --cds-chart-muted: #2b7a72; --cds-chart-status-critical: var(--ol-red); --cds-text-secondary: var(--ol-muted);
+  --cds-surface-popover: #0b1714; --cds-border: var(--ol-seafoam); --cds-shadow-popover: 0 0 14px rgba(57, 255, 136, 0.25);
+  background-color: var(--ol-bg);
+  background-image: linear-gradient(rgba(92, 225, 214, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(92, 225, 214, 0.04) 1px, transparent 1px);
+  background-size: 24px 24px;
+  padding: var(--cds-pad-lg);
+  min-height: 100vh;
+}
+.ol-title { font-family: var(--ol-mono); font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ol-green); text-shadow: 0 0 12px rgba(57, 255, 136, 0.45); font-size: var(--cds-font-size-heading); }
+.ol-title::before { content: "▮ "; color: var(--ol-seafoam); }
+.ol-lede { color: var(--ol-text); font-family: var(--ol-mono); font-size: var(--cds-font-size-caption); }
+.ol-lede b { color: var(--ol-green); font-weight: 600; }
+.ol-card { position: relative; background: linear-gradient(180deg, rgba(92, 225, 214, 0.05), rgba(57, 255, 136, 0.015)) , var(--ol-panel); border: 1px solid var(--ol-line); border-radius: 2px; }
+.ol-card::before, .ol-card::after { content: ""; position: absolute; width: 12px; height: 12px; pointer-events: none; }
+.ol-card::before { top: -1px; left: -1px; border-top: 2px solid var(--ol-green); border-left: 2px solid var(--ol-green); }
+.ol-card::after { bottom: -1px; right: -1px; border-bottom: 2px solid var(--ol-seafoam); border-right: 2px solid var(--ol-seafoam); }
+.ol-tile-label, .ol-h2, .ol-h3, .ol-day-head, .ol-tab, .ol-navbtn, .ol-legend, .ol-table th, .ol-habits th { font-family: var(--ol-mono); text-transform: uppercase; letter-spacing: 0.08em; }
+.ol-tile-label { color: var(--ol-seafoam); font-size: 11px; }
+.ol-h2 { color: var(--ol-seafoam); font-size: var(--cds-font-size-body); border-bottom: 1px solid var(--ol-line); padding-bottom: 6px; }
+.ol-h2::before { content: "// "; color: var(--ol-green); }
+.ol-h3 { color: var(--ol-seafoam); font-size: 11px; }
+.ol-big, .ol-today-date, .ol-nw-num { font-family: var(--ol-mono); color: var(--ol-green); text-shadow: 0 0 10px rgba(57, 255, 136, 0.35); }
+.ol-today-date { color: var(--ol-text); text-shadow: none; font-size: var(--cds-font-size-title); }
+.ol-big.ol-good { color: var(--ol-green); }
+.ol-sub { color: var(--ol-muted); }
+.ol-today { border-color: rgba(92, 225, 214, 0.55); box-shadow: 0 0 0 1px rgba(92, 225, 214, 0.15), 0 0 24px rgba(92, 225, 214, 0.08); }
+.ol-tabs { background: rgba(4, 8, 7, 0.92); border-bottom-color: var(--ol-line); backdrop-filter: blur(4px); }
+.ol-tab { background: transparent; border-color: var(--ol-line); color: var(--ol-muted); border-radius: 2px; font-size: 12px; }
+.ol-tab[aria-selected="true"] { background: rgba(57, 255, 136, 0.1); color: var(--ol-green); border-color: var(--ol-green); box-shadow: 0 0 10px rgba(57, 255, 136, 0.3); }
+.ol-tab:focus-visible, .ol-tick:focus-visible, .ol-navbtn:focus-visible { outline-color: var(--ol-seafoam); }
+.ol-navbtn { background: transparent; border-color: var(--ol-line); color: var(--ol-seafoam); border-radius: 2px; }
+.ol-navbtn:hover { border-color: var(--ol-seafoam); }
+.ol-day { border-color: var(--ol-line); border-radius: 2px; background: rgba(4, 8, 7, 0.6); }
+.ol-day-head { color: var(--ol-seafoam); font-size: 11px; }
+.ol-day-today { border-color: var(--ol-green); box-shadow: inset 0 0 0 1px var(--ol-green), 0 0 14px rgba(57, 255, 136, 0.25); }
+.ol-day-today .ol-day-head { color: var(--ol-green); }
+.ol-ev-time { color: var(--ol-seafoam); font-family: var(--ol-mono); }
+.ol-meal { border-top-color: rgba(92, 225, 214, 0.3); color: var(--ol-text); }
+.ol-weekend { margin-top: var(--cds-gap-md); padding-top: var(--cds-gap-sm); border-top: 1px dashed var(--ol-line); }
+.ol-lunch { margin: 0; color: var(--ol-muted); overflow-wrap: anywhere; }
+.ol-meal a, .ol-dinner a { color: var(--ol-seafoam); }
+.ol-dinner { color: var(--ol-green); font-family: var(--ol-mono); font-size: var(--cds-font-size-body); }
+.ol-check { color: var(--ol-seafoam); }
+.ol-track, .ol-progress { background: #0d201b; border-radius: 1px; }
+.ol-fill { border-radius: 1px; box-shadow: 0 0 8px rgba(57, 255, 136, 0.4); }
+.ol-table th { color: var(--ol-seafoam); font-size: 11px; border-bottom-color: var(--ol-line); }
+.ol-table td { border-bottom-color: rgba(21, 58, 49, 0.6); font-family: var(--ol-mono); }
+.ol-num.ol-good { color: var(--ol-green); }
+.ol-tick { background: transparent; border-color: var(--ol-line); color: var(--ol-bg); border-radius: 2px; }
+.ol-tick[aria-pressed="true"] { background: var(--ol-green); border-color: var(--ol-green); color: #021108; box-shadow: 0 0 10px rgba(57, 255, 136, 0.5); }
+.ol-key { border-radius: 1px; }
+.ol-key-budget { background: #2b7a72; }
+.ol-chart text { fill: var(--ol-muted); font-family: var(--ol-mono); font-size: 10px; }
+.ol-tip { font-family: var(--ol-mono); color: var(--ol-text); border-radius: 2px; }
+.ol-tile-link:hover { border-color: var(--ol-seafoam); }
+/* ---------- Fantasy tab ---------- */
+.fx-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-md); margin-bottom: var(--cds-gap-md); align-items: start; }
+.fx-top .ol-h3:first-child, .fx-grid .ol-h3, .fx-tonight .ol-h3, .fx-cardhead .ol-h3 { margin-top: 0; }
+#fantasy > .ol-card { margin-bottom: var(--cds-gap-md); }
+.fx-score { font-size: calc(var(--cds-font-size-title) * 1.4); margin: 4px 0; }
+.fx-score .fx-vs { color: var(--ol-muted); font-size: 0.6em; padding: 0 0.3em; }
+.fx-score .fx-lead { color: var(--ol-green); }
+.fx-score .fx-trail { color: var(--ol-red); text-shadow: none; }
+.fx-alert { margin: var(--cds-gap-sm) 0 0; padding: var(--cds-pad-sm) var(--cds-pad-md); border-left: 3px solid var(--ol-amber); background: rgba(255, 209, 102, 0.07); color: var(--ol-amber); font-size: var(--cds-font-size-body); }
+.fx-alert:empty { display: none; }
+.fx-gl { display: grid; grid-template-columns: 5em minmax(0, 1fr) auto; gap: 6px var(--cds-gap-sm); align-items: center; font-size: var(--cds-font-size-caption); margin-bottom: var(--cds-gap-sm); }
+.fx-gl-bar { height: 10px; background: #0d201b; border-radius: 1px; overflow: hidden; }
+.fx-gl-fill { height: 100%; background: var(--ol-green); box-shadow: 0 0 8px rgba(57, 255, 136, 0.4); }
+.fx-gl-fill.fx-them { background: var(--ol-red); box-shadow: none; }
+.fx-gl-num { font-family: var(--ol-mono); color: var(--ol-text); white-space: nowrap; }
+.fx-gl-after { grid-column: 2 / -1; color: var(--ol-muted); margin-top: -4px; }
+.fx-stand td { padding: 3px 6px; }
+.fx-stand tr.fx-me td { color: var(--ol-green); font-weight: 600; }
+.fx-stand tr.fx-cut td { border-bottom: 1px dashed var(--ol-amber); }
+.fx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-md); margin-bottom: var(--cds-gap-md); align-items: start; }
+.fx-tonight { border-color: rgba(92, 225, 214, 0.55); box-shadow: 0 0 18px rgba(92, 225, 214, 0.08); }
+.fx-cardhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--cds-gap-sm); }
+.fx-legend { display: flex; gap: var(--cds-gap-sm); margin: 0 0 var(--cds-gap-xs); font-size: 11px; }
+.fx-key { font-family: var(--ol-mono); text-transform: uppercase; letter-spacing: 0.06em; padding: 1px 6px; border: 1px solid; border-radius: 2px; }
+.fx-key[data-s="locked"], .fx-pill[data-s="locked"], .fx-pill[data-s="final"] { color: var(--ol-green); border-color: var(--ol-green); background: rgba(57, 255, 136, 0.1); }
+.fx-key[data-s="review"], .fx-pill[data-s="review"] { color: var(--ol-amber); border-color: var(--ol-amber); background: rgba(255, 209, 102, 0.08); }
+.fx-key[data-s="pass"], .fx-pill[data-s="pass"] { color: var(--ol-red); border-color: var(--ol-red); background: rgba(255, 77, 106, 0.08); }
+.fx-lineup { list-style: none; margin: 0; padding: 0; }
+.fx-lu { display: grid; grid-template-columns: minmax(9em, 13em) 3.2em minmax(0, 1fr) 4.4em; gap: 2px var(--cds-gap-md); align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(21, 58, 49, 0.6); }
+.fx-lu:last-child { border-bottom: 0; }
+.fx-blurb { color: var(--ol-muted); font-size: var(--cds-font-size-caption); font-family: var(--ol-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-blurb b { color: var(--ol-seafoam); font-weight: 500; }
+.fx-slot { font-family: var(--ol-mono); font-size: 11px; color: var(--ol-seafoam); letter-spacing: 0.06em; }
+.fx-who { min-width: 0; }
+.fx-who .fx-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-who .fx-why { display: block; color: var(--ol-muted); font-size: var(--cds-font-size-caption); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-pill { font-family: var(--ol-mono); font-variant-numeric: tabular-nums; text-align: center; padding: 4px 0; border: 1px solid var(--ol-line); border-radius: 2px; color: var(--ol-text); font-size: var(--cds-font-size-body); }
+@media (max-width: 560px) {
+  .fx-lu { grid-template-columns: 3em minmax(0, 1fr) 4.4em; }
+  .fx-blurb { grid-column: 2 / 3; grid-row: 2; }
+}
+.fx-rows { list-style: none; margin: 0; padding: 0; }
+.fx-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--cds-gap-sm); align-items: baseline; padding: 7px 0; border-bottom: 1px solid rgba(21, 58, 49, 0.6); }
+.fx-row:last-child { border-bottom: 0; }
+.fx-row .fx-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-meta { color: var(--ol-muted); font-size: var(--cds-font-size-caption); margin-left: 6px; }
+.fx-row .fx-why { grid-column: 1 / -1; color: var(--ol-muted); font-size: var(--cds-font-size-caption); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-tonight .fx-row .fx-why, .fx-tonight .fx-row .fx-name { white-space: normal; }
+.fx-chip { font-family: var(--ol-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 7px; border-radius: 2px; border: 1px solid var(--ol-line); color: var(--ol-muted); white-space: nowrap; }
+.fx-chip[data-call="start"], .fx-chip[data-call="add"] { color: #021108; background: var(--ol-green); border-color: var(--ol-green); }
+.fx-chip[data-call="keep"] { color: var(--ol-green); border-color: var(--ol-green); }
+.fx-chip[data-call="watch"], .fx-chip[data-call="bottom"] { color: var(--ol-amber); border-color: var(--ol-amber); }
+.fx-chip[data-call="drop"] { color: var(--ol-red); border-color: var(--ol-red); }
+.fx-chip[data-call="ir"] { color: var(--ol-muted); }
+.fx-empty { color: var(--ol-muted); font-size: var(--cds-font-size-caption); padding: 6px 0; }
+.fx-top { grid-template-columns: minmax(280px, 1fr) minmax(320px, 2fr); }
+@media (max-width: 760px) { .fx-top { grid-template-columns: 1fr; } }
+.fx-gl-wrap { margin-top: var(--cds-gap-sm); }
+.fx-asof { margin-top: var(--cds-gap-sm); }
+.fx-scen { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-md); }
+.fx-sc { border: 1px solid var(--ol-line); border-radius: 2px; padding: 8px 10px; background: rgba(4, 8, 7, 0.5); }
+.fx-sc-label { font-family: var(--ol-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ol-seafoam); margin: 0; }
+.fx-sc-rank { font-family: var(--ol-mono); font-size: var(--cds-font-size-heading); color: var(--ol-text); margin: 2px 0; }
+.fx-sc-rank small { font-size: var(--cds-font-size-caption); color: var(--ol-muted); margin-left: 6px; }
+.fx-sc-note { font-size: 11px; color: var(--ol-muted); margin: 0; }
+.fx-sc[data-k="best"] { border-color: var(--ol-green); }
+.fx-sc[data-k="best"] .fx-sc-rank { color: var(--ol-green); }
+.fx-sc[data-k="likely"] { border-color: var(--ol-amber); }
+.fx-sc[data-k="likely"] .fx-sc-rank { color: var(--ol-amber); }
+.fx-sc[data-k="worst"] .fx-sc-rank { color: var(--ol-red); }
+.fx-race-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--cds-gap-md); align-items: start; }
+.fx-race-grid .ol-h3 { margin-top: 0; }
+.fx-stand td.fx-proj { color: var(--ol-muted); }
+.fx-chip[data-call="likely"] { color: var(--ol-green); border-color: var(--ol-green); }
+.fx-chip[data-call="toss-up"] { color: var(--ol-amber); border-color: var(--ol-amber); }
+.fx-chip[data-call="long shot"] { color: var(--ol-red); border-color: var(--ol-red); }
+
+.fx-page { max-width: 1240px; margin: 0 auto; }
+.fx-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: var(--cds-gap-md); }
+.fx-nav a, .fx-nav button { font-family: var(--ol-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ol-seafoam); background: transparent; border: 1px solid var(--ol-line); border-radius: 2px; padding: 6px 12px; text-decoration: none; cursor: pointer; }
+.fx-gate { max-width: 420px; margin: 15vh auto; }
+.fx-gate input { width: 100%; box-sizing: border-box; padding: 10px; margin: 8px 0; background: #08110e; color: var(--ol-text); border: 1px solid var(--ol-line); font: inherit; }
+.fx-gate button { padding: 10px 14px; background: rgba(57,255,136,0.1); color: var(--ol-green); border: 1px solid var(--ol-green); font: inherit; cursor: pointer; }
+  </style>
+</head>
+<body>
+<div class="ol">
+  <div class="fx-gate ol-card" id="gate">
+    <p class="ol-tile-label">Owen Home · Fantasy</p>
+    <p id="gateMsg" class="ol-sub">Checking your sign-in…</p>
+    <form id="gateForm" hidden>
+      <input id="gateEmail" type="email" placeholder="you@owenleber.com" autocomplete="email" required />
+      <button type="submit">Email me a sign-in link</button>
+    </form>
+  </div>
+  <div class="fx-page" id="page" hidden>
+    <nav class="fx-nav"><a href="./">← Home</a><button type="button" id="refreshBtn">Refresh</button></nav>
+    <section id="fantasy" aria-labelledby="fantasy-h">
+    <h2 class="ol-h2" id="fantasy-h">Fantasy basketball</h2>
+    <div class="fx-top">
+      <div class="ol-card fx-head" id="fx-matchup" data-embeddable>
+        <p class="ol-tile-label">Week <span data-draw="fxWeek" data-source="fantasy">—</span> vs <span data-draw="fxOpp" data-source="fantasy">—</span></p>
+        <p class="ol-big fx-score" data-draw="fxScore" data-source="fantasy">—</p>
+        <p class="ol-sub">Projected <span data-draw="fxProj" data-source="fantasy">—</span> · <span data-draw="fxRecord" data-source="fantasy">—</span></p>
+        <div class="fx-gl-wrap" data-draw="fxGamesLeft" data-source="fantasy"></div>
+        <p class="fx-alert" data-draw="fxAlert" data-source="fantasy"></p>
+        <p class="ol-sub fx-asof">As of <span data-draw="fanAsOf" data-source="fantasy" data-field="as_of">—</span></p>
+      </div>
+      <div class="ol-card fx-race" id="fx-race">
+        <h3 class="ol-h3">Playoff race · top 6 make it</h3>
+        <div class="fx-scen" data-draw="fxScen" data-source="fantasy"></div>
+        <div class="fx-race-grid">
+          <div class="ol-table-wrap"><table class="ol-table fx-stand">
+            <thead><tr><th>#</th><th>Team</th><th>W-L</th><th>After wk</th></tr></thead>
+            <tbody data-draw="fxStand" data-source="fantasy"></tbody>
+          </table></div>
+          <div>
+            <h3 class="ol-h3">Root for</h3>
+            <ul class="fx-rows" data-draw="fxRoot" data-source="fantasy"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="fx-grid">
+      <div class="ol-card fx-tonight" id="fx-tonight">
+        <h3 class="ol-h3">Tonight · before tip-off</h3>
+        <ul class="fx-rows" data-draw="fxTonight" data-source="fantasy"></ul>
+      </div>
+      <div class="ol-card" id="fx-chirps">
+        <h3 class="ol-h3">Group chat material</h3>
+        <ul class="fx-rows" data-draw="fxChirps" data-source="fantasy"></ul>
+      </div>
+    </div>
+    <div class="ol-card" id="fx-lineup">
+      <div class="fx-cardhead">
+        <h3 class="ol-h3">My lineup</h3>
+        <p class="fx-legend"><span class="fx-key" data-s="locked">Locked</span><span class="fx-key" data-s="review">Review · lock</span><span class="fx-key" data-s="pass">Don’t lock</span></p>
+      </div>
+      <ul class="fx-lineup" data-draw="fxLineup" data-source="fantasy"></ul>
+    </div>
+    <div class="fx-grid">
+      <div class="ol-card" id="fx-bench">
+        <h3 class="ol-h3">Bench</h3>
+        <ul class="fx-rows" data-draw="fxBench" data-source="fantasy"></ul>
+      </div>
+      <div class="ol-card" id="fx-fa">
+        <h3 class="ol-h3">Free agents vs your bottom bench</h3>
+        <ul class="fx-rows" data-draw="fxFA" data-source="fantasy"></ul>
+      </div>
+    </div>
+    <div class="ol-card" id="fx-opp">
+      <h3 class="ol-h3">Opponent’s lineup</h3>
+      <ul class="fx-lineup" data-draw="fxOppLineup" data-source="fantasy"></ul>
+    </div>
+  </section>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Same sign-in as the home page: the snapshot lives in Supabase and row-level security
+// only returns it to Owen's signed-in account. The key is a publishable key, safe to ship.
+const sb = window.supabase.createClient('https://cqpbmoepaagdkdscncti.supabase.co', 'sb_publishable_1JckNQ_9bex4cUA8-F958A_nkw3DV50', {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' }
+});
+// A small stand-in for the dashboard's data layer, so the drawing code below runs unchanged.
+let FX = { status: 'loading', data: [] };
+const draws = {};
+window.dash = { data: () => FX, draw: (name, fn) => { draws[name] = fn; } };
+const redraw = () => document.querySelectorAll('[data-draw]').forEach((el) => { const f = draws[el.dataset.draw]; if (f) f(el); });
+const fxRow = () => {
+  const d = dash.data('fantasy');
+  return d.status === 'ok' && d.data.length ? (d.data[0].data || {}) : null;
+};
+const fxEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const fxFmt = (n) => (n == null || n === '' ? '—' : (Number.isFinite(Number(n)) ? String(Math.round(Number(n) * 10) / 10) : String(n)));
+const fxChip = (call) => { const c = fxEl('span', 'fx-chip', call); c.dataset.call = String(call).toLowerCase(); return c; };
+const fxLine = (ul, {name, meta, call, why}) => {
+  const li = fxEl('li', 'fx-row');
+  const n = fxEl('span', 'fx-name', name); if (meta) n.appendChild(fxEl('span', 'fx-meta', meta)); li.appendChild(n);
+  li.appendChild(call ? fxChip(call) : fxEl('span'));
+  if (why) li.appendChild(fxEl('span', 'fx-why', why));
+  ul.appendChild(li);
+};
+const fxStatus = (ul) => {
+  const d = dash.data('fantasy');
+  if (d.status === 'ok' && d.data.length) return true;
+  ul.replaceChildren(fxEl('li', 'fx-empty', d.status === 'error' ? 'Fantasy data didn’t load.' : (d.status === 'ok' ? 'No snapshot yet.' : '—')));
+  return false;
+};
+const fxList = (ul, items, empty, fn) => {
+  if (!fxStatus(ul)) return;
+  ul.replaceChildren();
+  if (!items || !items.length) { ul.appendChild(fxEl('li', 'fx-empty', empty)); return; }
+  items.forEach((it) => fn(ul, it));
+};
+dash.draw('fanAsOf', (el) => {
+  const d = dash.data('fantasy');
+  el.textContent = d.status === 'ok' && d.data.length ? d.data.map((r) => r.as_of).sort().pop() : '—';
+});
+dash.draw('fxWeek', (el) => { const x = fxRow(); el.textContent = x && x.matchup ? fxFmt(x.matchup.week) : '—'; });
+dash.draw('fxOpp', (el) => { const x = fxRow(); el.textContent = (x && x.matchup && x.matchup.opponent) || '—'; });
+dash.draw('fxRecord', (el) => {
+  const x = fxRow(); const t = (x && x.my_team) || {};
+  el.textContent = x ? `${t.record ?? '—'} · #${t.rank ?? '—'} of ${t.teams || 12}` : '—';
+});
+dash.draw('fxScore', (el) => {
+  const x = fxRow(); el.replaceChildren();
+  if (!x || !x.matchup) { el.textContent = '—'; return; }
+  const me = Number(x.matchup.my_points), op = Number(x.matchup.opp_points);
+  el.appendChild(fxEl('span', me >= op ? 'fx-lead' : 'fx-trail', fxFmt(x.matchup.my_points)));
+  el.appendChild(fxEl('span', 'fx-vs', '–'));
+  el.appendChild(fxEl('span', null, fxFmt(x.matchup.opp_points)));
+});
+dash.draw('fxProj', (el) => { const x = fxRow(); const m = (x && x.matchup) || {}; el.textContent = m.my_proj != null ? `${fxFmt(m.my_proj)} – ${fxFmt(m.opp_proj)}` : '—'; });
+dash.draw('fxAlert', (el) => { const x = fxRow(); el.textContent = x && x.alert ? x.alert : ''; });
+dash.draw('fxGamesLeft', (el) => {
+  const x = fxRow(); el.replaceChildren();
+  const g = x && x.games_left;
+  if (!g || !g.me) return;
+  const max = Math.max(Number(g.me.games) || 0, Number(g.opp && g.opp.games) || 0, 1);
+  [['You', g.me, ''], [(x.matchup && x.matchup.opponent_short) || 'Them', g.opp || {}, ' fx-them']].forEach(([who, s, cls]) => {
+    const row = fxEl('div', 'fx-gl');
+    row.appendChild(fxEl('span', null, who));
+    const bar = fxEl('div', 'fx-gl-bar'); const f = fxEl('div', 'fx-gl-fill' + cls); f.style.width = `${(100 * (Number(s.games) || 0)) / max}%`; bar.appendChild(f); row.appendChild(bar);
+    row.appendChild(fxEl('span', 'fx-gl-num', `${s.games ?? '—'} games left · ${s.live_slots ?? '—'} open slots`));
+    el.appendChild(row);
+  });
+});
+dash.draw('fxStand', (tb) => {
+  const x = fxRow(); tb.replaceChildren();
+  ((x && x.standings) || []).forEach((s) => {
+    const tr = tb.insertRow(); tr.className = (s.me ? 'fx-me' : '') + (Number(s.rank) === 6 ? ' fx-cut' : '');
+    [s.rank, s.team, s.record, s.proj_record ? s.proj_record + (s.proj_rank ? ' (#' + s.proj_rank + ')' : '') : ''].forEach((v, i) => { const td = tr.insertCell(); td.textContent = v ?? ''; if (i === 3) td.className = 'fx-proj'; });
+  });
+});
+dash.draw('fxScen', (el) => {
+  const x = fxRow(); el.replaceChildren();
+  const r = x && x.race;
+  if (!r) { el.appendChild(fxEl('p', 'fx-empty', '—')); return; }
+  [['now', 'Now'], ['likely', 'Likely'], ['best', 'Best case'], ['worst', 'Worst case']].forEach(([k, label]) => {
+    const s = r[k]; if (!s) return;
+    const c = fxEl('div', 'fx-sc'); c.dataset.k = k;
+    c.appendChild(fxEl('p', 'fx-sc-label', label));
+    const rk = fxEl('p', 'fx-sc-rank', s.rank != null ? '#' + s.rank : '—'); rk.appendChild(fxEl('small', null, s.record || '')); c.appendChild(rk);
+    if (s.note) c.appendChild(fxEl('p', 'fx-sc-note', s.note));
+    el.appendChild(c);
+  });
+});
+dash.draw('fxRoot', (ul) => { const x = fxRow(); fxList(ul, x && x.root_for, 'No other games matter for you this week.', (u, i) => fxLine(u, {name: i.root, meta: i.matchup ? 'over ' + i.matchup : null, call: i.odds, why: [i.proj ? 'Proj ' + i.proj : null, i.why].filter(Boolean).join(' · ')})); });
+dash.draw('fxChirps', (ul) => { const x = fxRow(); fxList(ul, x && x.chirps, 'Nothing chirp-worthy yet.', (u, i) => fxLine(u, {name: i.headline, why: i.detail})); });
+dash.draw('fxTonight', (ul) => {
+  const x = fxRow();
+  fxList(ul, x && x.tonight, 'No lineup moves needed tonight.', (u, i) => fxLine(u, {name: i.player, meta: [i.slot, i.replaces && i.replaces !== '—' ? 'for ' + i.replaces : null, i.game].filter(Boolean).join(' · '), call: i.call || 'start', why: i.reason}));
+});
+const fxLu = (ul, items) => {
+  if (!fxStatus(ul)) return;
+  ul.replaceChildren();
+  if (!items || !items.length) { ul.appendChild(fxEl('li', 'fx-empty', 'No lineup in this snapshot.')); return; }
+  items.forEach((i) => {
+    const li = fxEl('li', 'fx-lu');
+    const b = fxEl('span', 'fx-blurb'); if (i.date) b.appendChild(fxEl('b', null, i.date + ' ')); b.appendChild(document.createTextNode(i.line || 'No game yet')); li.appendChild(b);
+    li.appendChild(fxEl('span', 'fx-slot', i.slot || ''));
+    const w = fxEl('span', 'fx-who'); w.appendChild(fxEl('span', 'fx-name', i.player)); w.appendChild(fxEl('span', 'fx-why', i.status === 'locked' ? (i.next ? 'Next: ' + i.next : '') : [i.note, i.next ? 'next ' + i.next : null].filter(Boolean).join(' · '))); li.appendChild(w);
+    const p = fxEl('span', 'fx-pill', fxFmt(i.score)); p.dataset.s = i.status || ''; li.appendChild(p);
+    ul.appendChild(li);
+  });
+};
+dash.draw('fxLineup', (ul) => { const x = fxRow(); fxLu(ul, x && x.lineup); });
+dash.draw('fxOppLineup', (ul) => { const x = fxRow(); fxLu(ul, x && x.opp_lineup); });
+dash.draw('fxBench', (ul) => {
+  const x = fxRow();
+  fxList(ul, x && x.bench, 'Bench is empty.', (u, i) => fxLine(u, {name: i.player, meta: [i.pos, i.avg != null ? 'avg ' + fxFmt(i.avg) : null, i.next].filter(Boolean).join(' · '), call: i.tier, why: [i.line, i.note].filter(Boolean).join(' · ')}));
+});
+dash.draw('fxFA', (ul) => {
+  const x = fxRow();
+  fxList(ul, x && x.free_agents, 'No free agent beats your bench.', (u, i) => fxLine(u, {name: i.player, meta: [i.pos, i.avg != null ? 'avg ' + fxFmt(i.avg) : null, i.left != null ? i.left + ' games left' : null].filter(Boolean).join(' · '), call: i.replace && i.replace !== '—' && i.replace !== 'IR stash' ? 'add' : null, why: [i.replace && i.replace !== '—' ? (i.replace === 'IR stash' ? 'IR stash' : 'Replace ' + i.replace) : null, i.why].filter(Boolean).join(' · ')}));
+});
+
+async function load() {
+  FX = { status: 'loading', data: [] }; redraw();
+  const { data, error } = await sb.from('v_fantasy_latest').select('league_id, league_name, as_of, data');
+  FX = error ? { status: 'error', data: [], message: error.message } : { status: 'ok', data: data || [] };
+  redraw();
+}
+const gate = document.getElementById('gate'), page = document.getElementById('page'), msg = document.getElementById('gateMsg'), form = document.getElementById('gateForm');
+let started = false;
+function start() { if (started) return; started = true; gate.hidden = true; page.hidden = false; load(); }
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  msg.textContent = 'Sending…';
+  const { error } = await sb.auth.signInWithOtp({ email: document.getElementById('gateEmail').value.trim(), options: { emailRedirectTo: window.location.origin + window.location.pathname } });
+  msg.textContent = error ? 'That didn’t send: ' + error.message : 'Check your email for the sign-in link.';
+  if (!error) form.hidden = true;
+});
+sb.auth.onAuthStateChange((_e, session) => { if (session) start(); });
+sb.auth.getSession().then(({ data }) => { if (data.session) start(); else { msg.textContent = 'Sign in with your email to see your fantasy team.'; form.hidden = false; } });
+document.getElementById('refreshBtn').addEventListener('click', load);
+</script>
+</body>
+</html>
