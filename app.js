@@ -333,7 +333,15 @@ function checkRow(key,name,qty,check,it){
       const box=document.createElement('label'); box.className='swap-box'+(sw?' on':'');
       const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!sw; cb.disabled=!!(sw&&sw.status==='applied');
       const txt=document.createElement('span');
-      const say=()=>{ const cur=swapFor(name); txt.textContent = cur ? (cur.status==='applied' ? `Replaced: ${it.alt.skip?'skipping it':'using '+altText(it.alt)} (recipe updated)` : `Replacing: ${it.alt.skip?'skipping it':'using '+altText(it.alt)} · Claude will update the recipe`) : `(consider ${it.alt.skip?'skipping it: '+altText(it.alt):'replacing with '+altText(it.alt)})`; box.classList.toggle('on',!!cur); row.classList.toggle('replaced',!!cur); };
+      const whyText=()=>{
+        const day=uses[0]; const info=mealFor(day);
+        const d=new Date(current().year,current().month,day).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+        const where=`only used once: ${info.meal||'dinner'} (${d})`;
+        if(it.alt.skip) return `(${where}, and it's ${it.alt.note||'optional'}. Consider skipping it.)`;
+        const have=monthUses(it.alt.i).length>0;
+        return `(${where}. Consider replacing with ${altText(it.alt)}${have?', which is already on your list':''}, so you don't buy a whole ${name.toLowerCase()} for one recipe.)`;
+      };
+      const say=()=>{ const cur=swapFor(name); txt.textContent = cur ? (cur.status==='applied' ? `Replaced: ${it.alt.skip?'skipping it':'using '+altText(it.alt)} (recipe updated)` : `Replacing: ${it.alt.skip?'skipping it':'using '+altText(it.alt)} · Claude will update the recipe`) : whyText(); box.classList.toggle('on',!!cur); row.classList.toggle('replaced',!!cur); };
       cb.addEventListener('change',async()=>{ cb.disabled=true; const ok=await toggleSwap(name,it.alt,uses,cb.checked); if(!ok) cb.checked=!cb.checked; cb.disabled=false; say(); });
       box.append(cb,txt); row.appendChild(box); say();
     }
