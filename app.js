@@ -133,7 +133,7 @@ function renderDinner(){
     const cooking = info.meal && info.tag!=='left' && !info.noshop;
     const photo = cooking ? `<div class="meal-photo${info.photo?'':' placeholder'}" ${info.photo?`data-photo="${escapeAttr(info.photo)}"`:''} aria-hidden="true">${info.photo?'':'<span>🍽</span><small>Your photo here</small>'}</div>` : '';
     card.innerHTML=`<div class="date-chip"><span class="dow">${dayLabel(day).toUpperCase()}</span><span class="num">${day}</span>${cookBubble(info)}</div>
-      <div>${photo}<div class="meal-name">${escapeHTML(display)}</div>${note?`<div class="meal-note">${escapeHTML(note)}</div>`:''}${info.link?`<a class="recipe-link" href="${escapeAttr(info.link)}" target="_blank" rel="noopener">Recipe: ${escapeHTML(info.source||'link')} ↗</a>`:info.source?`<div class="recipe-src">Recipe: ${escapeHTML(info.source)}</div>`:''}${info.breakfast?`<div class="meal-extra">Breakfast: ${escapeHTML(info.breakfast)}</div>`:''}${info.lunch?`<div class="meal-extra">Lunch: ${escapeHTML(info.lunch)}</div>`:''}${(current().dayIngr&&current().dayIngr[day]&&current().dayIngr[day].length)?`<details class="cook-plan ingr-list"><summary>Ingredients (${current().dayIngr[day].length})</summary><ul>${current().dayIngr[day].map(x=>`<li${x.sub?' class="has-swap"':''}><b>${escapeHTML(String(x.q||''))}</b> ${escapeHTML(x.i||'')}${x.sub?`<span class="swap-note">↺ ${escapeHTML(x.sub)}</span>`:''}</li>`).join('')}</ul></details>`:''}${info.steps?`<details class="cook-plan"><summary>Cooking plan</summary><ol>${info.steps.map(s=>`<li>${escapeHTML(s)}</li>`).join('')}</ol></details>`:''}${tags.length?`<div class="meal-tags">${tags.join('')}</div>`:''}</div>
+      <div>${photo}<div class="meal-name">${escapeHTML(display)}</div>${note?`<div class="meal-note">${escapeHTML(note)}</div>`:''}${info.link?`<a class="recipe-link" href="${escapeAttr(info.link)}" target="_blank" rel="noopener">Recipe: ${escapeHTML(info.source||'link')} ↗</a>`:info.source?`<div class="recipe-src">Recipe: ${escapeHTML(info.source)}</div>`:''}${info.breakfast?`<div class="meal-extra">Breakfast: ${escapeHTML(info.breakfast)}</div>`:''}${info.lunch?`<div class="meal-extra">Lunch: ${escapeHTML(info.lunch)}</div>`:''}${(current().dayIngr&&current().dayIngr[day]&&current().dayIngr[day].length)?`<details class="cook-plan ingr-list"><summary>Ingredients (${current().dayIngr[day].length})</summary><ul>${current().dayIngr[day].map(ingrLine).join('')}</ul></details>`:''}${info.steps?`<details class="cook-plan"><summary>Cooking plan</summary><ol>${info.steps.map(s=>`<li>${escapeHTML(s)}</li>`).join('')}</ol></details>`:''}${tags.length?`<div class="meal-tags">${tags.join('')}</div>`:''}</div>
       <button class="edit-btn" aria-label="Edit dinner for ${monthName()} ${day}">✎</button>`;
     card.querySelector('.edit-btn').addEventListener('click',()=>editDinner(card,day,display));
     const ph=card.querySelector('.meal-photo[data-photo]');
@@ -220,7 +220,7 @@ function renderWeekly(wrap){
   Object.entries(cats).forEach(([cat,items])=>{
     const block=document.createElement('section');block.className='cat-block';
     block.innerHTML=`<h3 class="cat-title">${escapeHTML(cat)}</h3>`;
-    items.forEach((it,idx)=>block.appendChild(checkRow(scoped(`weekly|${state.activeWeek}|${cat}|${it.name}`),it.name,sumQty(it.qtys),mayOwn(it.name))));
+    items.forEach((it,idx)=>block.appendChild(checkRow(scoped(`weekly|${state.activeWeek}|${cat}|${it.name}`),it.name,sumQty(it.qtys),mayOwn(it.name),it)));
     wrap.appendChild(block);
   });
 }
@@ -237,12 +237,41 @@ function lastsMonth(it){
 // Things you may already have at home: check the pantry or fridge before buying.
 const PANTRY_CHECK=/oil|vinegar|honey|maple|sugar|flour|baking|cornstarch|vanilla|soy|tamari|worcestershire|dijon|mustard|hot sauce|mayo|butter|^eggs$|^garlic$|rice|broth|tomato paste|sesame|capers|panko|black pepper|flakes|powder|paprika|cumin|oregano|cinnamon|turmeric|garam|bay leaves|seasoning|cayenne|parmesan|^(whole )?milk$|chili crisp|gochujang|salt|ricotta/i;
 function mayOwn(name){ return PANTRY_CHECK.test(name) && !/buttermilk|coconut|olives/i.test(name); }
+
+// Replacements: each ingredient can carry alt {i, q, note, skip}. Requests to swap live in Supabase (menu_swaps).
+function swapFor(name){ return (window.MENU_SWAPS||[]).find(w=>w.month_id===current().id&&w.ingredient.toLowerCase()===name.toLowerCase()); }
+function altText(alt){
+  if(!alt) return '';
+  if(alt.skip) return alt.note ? `${alt.note}, can skip` : 'optional, can skip';
+  return `${alt.q?alt.q+' ':''}${alt.i.toLowerCase()}${alt.note?', '+alt.note:''}`;
+}
+function ingrLine(x){
+  const sw=x.alt&&swapFor(x.i);
+  const base=`<b>${escapeHTML(String(x.q||''))}</b> ${escapeHTML(x.i||'')}`;
+  if(!x.alt) return `<li>${base}</li>`;
+  if(sw) return `<li class="has-swap swapped">${base} <span class="swap-note">(replacing: ${x.alt.skip?'skipping it':'using '+escapeHTML(altText(x.alt))})</span></li>`;
+  return `<li class="has-swap">${base} <span class="swap-note">(${x.alt.skip?escapeHTML(altText(x.alt)):'use '+escapeHTML(altText(x.alt))+' as replacement if needed'})</span></li>`;
+}
+async function toggleSwap(name,alt,days,on){
+  const mid=current().id;
+  if(on){
+    const {error}=await window.sb.from('menu_swaps').insert({month_id:mid,ingredient:name,replacement:alt.skip?null:alt.i,days:days.map(String)});
+    if(error){alert('That didn’t save: '+error.message);return false;}
+    (window.MENU_SWAPS??=[]).push({month_id:mid,ingredient:name,replacement:alt.skip?null:alt.i,status:'requested'});
+  } else {
+    const {error}=await window.sb.from('menu_swaps').delete().eq('month_id',mid).eq('ingredient',name).eq('status','requested');
+    if(error){alert('That didn’t save: '+error.message);return false;}
+    window.MENU_SWAPS=(window.MENU_SWAPS||[]).filter(w=>!(w.month_id===mid&&w.ingredient===name));
+  }
+  return true;
+}
+function monthUses(name){ const k=name.toLowerCase(); return Object.entries(current().dayIngr||{}).filter(([d,v])=>v.some(x=>x.i.toLowerCase()===k)).map(([d])=>d); }
 // Gather every ingredient for the given days, keyed by name.
 function addUp(days){
   const agg={};
   days.forEach(day=>(current().dayIngr[day]||[]).forEach(it=>{
     const key=it.i.toLowerCase();
-    (agg[key]??={name:it.i,cat:it.c,qtys:[]}).qtys.push(it.q);
+    const a=(agg[key]??={name:it.i,cat:it.c,qtys:[],days:[],alt:null}); a.qtys.push(it.q); if(!a.days.includes(day)) a.days.push(day); if(it.alt) a.alt=it.alt;
   }));
   return agg;
 }
@@ -264,19 +293,31 @@ function renderMaster(wrap){
   Object.entries(cats).forEach(([cat,items])=>{
     const el=document.createElement('section');el.className='cat-block';el.innerHTML=`<h3 class="cat-title">${escapeHTML(cat)}</h3>`;
     items.sort((x,y)=>mayOwn(x.name)-mayOwn(y.name)||x.name.localeCompare(y.name));
-    items.forEach(it=>el.appendChild(checkRow(scoped(`monthly|${cat}|${it.name}`),it.name,sumQty(it.qtys),mayOwn(it.name))));
+    items.forEach(it=>el.appendChild(checkRow(scoped(`monthly|${cat}|${it.name}`),it.name,sumQty(it.qtys),mayOwn(it.name),it)));
     wrap.appendChild(el);
   });
 }
 
-function checkRow(key,name,qty,check){
+function checkRow(key,name,qty,check,it){
   const row=document.createElement('div'); const checked=!!state.checks[key];
   row.className='item-row'+(checked?' checked':'');
   const id='c-'+hashKey(key);
-  row.innerHTML=`<input type="checkbox" id="${id}" ${checked?'checked':''}><label for="${id}">${escapeHTML(name)} ${qty?`<span class="qty">— ${escapeHTML(qty)}</span>`:''}${check?'<span class="pantry-check">check pantry first</span>':''}</label>`;
+  row.innerHTML=`<input type="checkbox" id="${id}" ${checked?'checked':''}><label for="${id}">${escapeHTML(name)} ${qty?`<span class="qty${check?'':' qty-buy'}">${escapeHTML(qty)}</span>`:''}${check?'<span class="pantry-check">check pantry first</span>':''}</label>`;
   row.querySelector('input').addEventListener('change',e=>{
     state.checks[key]=e.target.checked;writeJSON(STORAGE.shoppingChecks,state.checks);row.classList.toggle('checked',e.target.checked);updateProgress();
   });
+  if(it&&it.alt){
+    const uses=monthUses(name);
+    if(uses.length===1){
+      const sw=swapFor(name);
+      const box=document.createElement('label'); box.className='swap-box'+(sw?' on':'');
+      const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!sw; cb.disabled=!!(sw&&sw.status==='applied');
+      const txt=document.createElement('span');
+      const say=()=>{ const cur=swapFor(name); txt.textContent = cur ? (cur.status==='applied' ? `Replaced: ${it.alt.skip?'skipping it':'using '+altText(it.alt)} (recipe updated)` : `Replacing: ${it.alt.skip?'skipping it':'using '+altText(it.alt)} · Claude will update the recipe`) : `(consider ${it.alt.skip?'skipping it: '+altText(it.alt):'replacing with '+altText(it.alt)})`; box.classList.toggle('on',!!cur); row.classList.toggle('replaced',!!cur); };
+      cb.addEventListener('change',async()=>{ cb.disabled=true; const ok=await toggleSwap(name,it.alt,uses,cb.checked); if(!ok) cb.checked=!cb.checked; cb.disabled=false; say(); });
+      box.append(cb,txt); row.appendChild(box); say();
+    }
+  }
   row.dataset.checkKey=key;return row;
 }
 
