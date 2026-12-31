@@ -45,11 +45,31 @@ function mealFor(day){
 
 const COOKS={owen:['O','Owen'],abbie:['A','Abbie'],both:['O+A','Owen & Abbie'],out:['Out','Eating out'],left:['LO','Leftovers']};
 function cookOf(info){ return (info.cook||'').toLowerCase() || (info.tag==='left' ? 'left' : info.meal ? 'tbd' : ''); }
-function cookBubble(info){
+function cookBubble(info,day){
   const c=cookOf(info); if(!c) return '';
   const [short,long]=COOKS[c]||['?','Cook not set'];
-  return `<span class="cook-bubble cook-${escapeAttr(c)}" title="${escapeAttr(long)}" aria-label="Cooking: ${escapeAttr(long)}">${escapeHTML(short)}</span>`;
+  if(day==null) return `<span class="cook-bubble cook-${escapeAttr(c)}" title="${escapeAttr(long)}">${escapeHTML(short)}</span>`;
+  return `<button type="button" class="cook-bubble cook-${escapeAttr(c)}" data-day="${escapeAttr(String(day))}" title="${escapeAttr(long)} · tap to change" aria-label="Cooking: ${escapeAttr(long)}. Tap to change.">${escapeHTML(short)}</button>`;
 }
+// Tap a cook bubble to cycle who's cooking; saves to Supabase (owner-only set_cook function).
+const COOK_CYCLE=['tbd','owen','abbie','both','out','left'];
+function paintCook(day,c){
+  const [short,long]=COOKS[c]||['?','Cook not set'];
+  document.querySelectorAll(`.cook-bubble[data-day="${CSS.escape(String(day))}"]`).forEach(b=>{
+    b.className=`cook-bubble cook-${c}`; b.textContent=short; b.title=`${long} · tap to change`; b.setAttribute('aria-label',`Cooking: ${long}. Tap to change.`);
+  });
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('.cook-bubble[data-day]'); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const day=b.dataset.day, m=current(), info=(m.meals||{})[day]; if(!info) return;
+  const prev=cookOf(info)||'tbd'; const next=COOK_CYCLE[(COOK_CYCLE.indexOf(prev)+1)%COOK_CYCLE.length];
+  const prevCook=info.cook;
+  if(next==='tbd') delete info.cook; else info.cook=next;
+  paintCook(day,cookOf(info)||'tbd');
+  const {error}=await window.sb.rpc('set_cook',{p_month:m.id,p_day:Number(day),p_cook:next==='tbd'?null:next});
+  if(error){ if(prevCook===undefined) delete info.cook; else info.cook=prevCook; paintCook(day,cookOf(info)||'tbd'); alert('That didn’t save: '+error.message); }
+},true);
 
 const panel = document.getElementById('panel');
 const scrim = document.getElementById('scrim');
@@ -132,7 +152,7 @@ function renderDinner(){
     if(info.prep) tags.push('<span class="tag prep">meal prep</span>');
     const cooking = info.meal && info.tag!=='left' && !info.noshop;
     const photo = cooking ? `<div class="meal-photo${info.photo?'':' placeholder'}" ${info.photo?`data-photo="${escapeAttr(info.photo)}"`:''} aria-hidden="true">${info.photo?'':'<span>🍽</span><small>Your photo here</small>'}</div>` : '';
-    card.innerHTML=`<div class="date-chip"><span class="dow">${dayLabel(day).toUpperCase()}</span><span class="num">${day}</span>${cookBubble(info)}</div>
+    card.innerHTML=`<div class="date-chip"><span class="dow">${dayLabel(day).toUpperCase()}</span><span class="num">${day}</span>${cookBubble(info,day)}</div>
       <div>${photo}<div class="meal-name">${escapeHTML(display)}</div>${note?`<div class="meal-note">${escapeHTML(note)}</div>`:''}${info.link?`<a class="recipe-link" href="${escapeAttr(info.link)}" target="_blank" rel="noopener">Recipe: ${escapeHTML(info.source||'link')} ↗</a>`:info.source?`<div class="recipe-src">Recipe: ${escapeHTML(info.source)}</div>`:''}${info.breakfast?`<div class="meal-extra">Breakfast: ${escapeHTML(info.breakfast)}</div>`:''}${info.lunch?`<div class="meal-extra">Lunch: ${escapeHTML(info.lunch)}</div>`:''}${(current().dayIngr&&current().dayIngr[day]&&current().dayIngr[day].length)?`<details class="cook-plan ingr-list"><summary>Ingredients (${current().dayIngr[day].length})</summary><ul>${current().dayIngr[day].map(ingrLine).join('')}</ul></details>`:''}${info.steps?`<details class="cook-plan"><summary>Cooking plan</summary><ol>${info.steps.map(s=>`<li>${escapeHTML(s)}</li>`).join('')}</ol></details>`:''}${tags.length?`<div class="meal-tags">${tags.join('')}</div>`:''}</div>
       <button class="edit-btn" aria-label="Edit dinner for ${monthName()} ${day}">✎</button>`;
     card.querySelector('.edit-btn').addEventListener('click',()=>editDinner(card,day,display));
@@ -167,7 +187,7 @@ function renderMonth(wrap){
   for(let i=0;i<new Date(year,month,1).getDay();i++) html+='<div class="calendar-day empty"></div>';
   for(let day=1;day<=new Date(year,month+1,0).getDate();day++){
     const info=mealFor(day); const label=info.meal||info.note||(info.prep?'Meal prep':'—');
-    html+=`<div class="calendar-day ${info.noshop?'noshop':''} ${isToday(day)?'current':''}"><div class="daynum">${day}${cookBubble(info)}</div><div class="mini-meal">${info.link?`<a href="${escapeAttr(info.link)}" target="_blank" rel="noopener">${escapeHTML(label)}</a>`:escapeHTML(label)}</div></div>`;
+    html+=`<div class="calendar-day ${info.noshop?'noshop':''} ${isToday(day)?'current':''}"><div class="daynum">${day}${cookBubble(info,day)}</div><div class="mini-meal">${info.link?`<a href="${escapeAttr(info.link)}" target="_blank" rel="noopener">${escapeHTML(label)}</a>`:escapeHTML(label)}</div></div>`;
   }
   html+='</div>';wrap.innerHTML=html;
 }

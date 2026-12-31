@@ -97,3 +97,4 @@
 .ing-recipes{list-style:none;width:100%;margin:6px 0 2px 28px;padding:6px 10px;background:#fff8ec;border:1px solid #f3d9b1;border-radius:10px;font-size:12px;line-height:1.5}
 .ing-recipes li{padding:2px 0}.ing-day{display:inline-block;min-width:6.5em;font-weight:800;color:#e4572e}.ing-amt{color:#777;font-style:italic}
 .swap-add{display:block;font-size:11px;font-style:italic;color:#4c9a2a}
+button.cook-bubble{border:0;cursor:pointer;font-family:inherit}button.cook-bubble:focus-visible{outline:2px solid #2e86ab;outline-offset:1px}
