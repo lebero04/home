@@ -246,7 +246,7 @@ function altText(alt){
   return `${alt.q?alt.q+' ':''}${alt.i.toLowerCase()}${alt.note?', '+alt.note:''}`;
 }
 function ingrLine(x){
-  const sw=x.alt&&swapFor(x.i);
+  const sw=x.alt&&(x.alt.chosen||swapFor(x.i));
   const base=`<b>${escapeHTML(String(x.q||''))}</b> ${escapeHTML(x.i||'')}`;
   if(!x.alt) return `<li>${base}</li>`;
   if(sw) return `<li class="has-swap swapped">${base} <span class="swap-note">(replacing: ${x.alt.skip?'skipping it':'using '+escapeHTML(altText(x.alt))})</span></li>`;
@@ -271,7 +271,14 @@ function addUp(days){
   const agg={};
   days.forEach(day=>(current().dayIngr[day]||[]).forEach(it=>{
     const key=it.i.toLowerCase();
-    const a=(agg[key]??={name:it.i,cat:it.c,qtys:[],days:[],alt:null}); a.qtys.push(it.q); if(!a.days.includes(day)) a.days.push(day); if(it.alt) a.alt=it.alt;
+    const a=(agg[key]??={name:it.i,cat:it.c,qtys:[],days:[],alt:null,adds:[]}); if(!a.days.includes(day)) a.days.push(day); if(it.alt) a.alt=it.alt;
+    const swapped=it.alt&&(it.alt.chosen||swapFor(it.i));
+    if(!swapped){ a.qtys.push(it.q); return; }
+    a.replaced=true;
+    if(it.alt.skip) return;
+    const k2=it.alt.i.toLowerCase();
+    const b=(agg[k2]??={name:it.alt.i,cat:it.c,qtys:[],days:[],alt:null,adds:[]});
+    b.qtys.push(it.alt.q||it.q); b.adds.push(it.i); if(!b.days.includes(day)) b.days.push(day);
   }));
   return agg;
 }
@@ -306,6 +313,7 @@ function checkRow(key,name,qty,check,it){
   row.querySelector('input').addEventListener('change',e=>{
     state.checks[key]=e.target.checked;writeJSON(STORAGE.shoppingChecks,state.checks);row.classList.toggle('checked',e.target.checked);updateProgress();
   });
+  if(it&&it.adds&&it.adds.length){ const n=document.createElement('span'); n.className='swap-add'; n.textContent=`includes the swap for ${[...new Set(it.adds)].join(', ').toLowerCase()}`; row.querySelector('label').appendChild(n); }
   const nameBtn=row.querySelector('.ing-name');
   if(nameBtn){
     const open=(e)=>{
@@ -315,7 +323,7 @@ function checkRow(key,name,qty,check,it){
       dd=document.createElement('ul'); dd.className='ing-recipes';
       it.days.slice().sort((a,b)=>a-b).forEach(day=>{
         const info=mealFor(day); const k=name.toLowerCase();
-        const line=(current().dayIngr[day]||[]).find(x=>x.i.toLowerCase()===k);
+        const line=(current().dayIngr[day]||[]).find(x=>x.i.toLowerCase()===k) || (()=>{ const o=(current().dayIngr[day]||[]).find(x=>x.alt&&x.alt.i&&x.alt.i.toLowerCase()===k); return o?{q:(o.alt.q||o.q)+' (replacing '+o.i.toLowerCase()+')'}:null; })();
         const li=document.createElement('li');
         const d=new Date(current().year,current().month,day).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
         li.innerHTML=`<span class="ing-day">${escapeHTML(d)}</span> ${escapeHTML(info.meal||info.note||'Dinner')}${line&&line.q?` <span class="ing-amt">${escapeHTML(String(line.q))}</span>`:''}`;
@@ -329,7 +337,7 @@ function checkRow(key,name,qty,check,it){
   if(it&&it.alt){
     const uses=monthUses(name);
     if(uses.length===1){
-      const sw=swapFor(name);
+      const sw=swapFor(name)||(it.alt.chosen?{status:'applied'}:null);
       const box=document.createElement('label'); box.className='swap-box'+(sw?' on':'');
       const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!sw; cb.disabled=!!(sw&&sw.status==='applied');
       const txt=document.createElement('span');
@@ -341,8 +349,8 @@ function checkRow(key,name,qty,check,it){
         const have=monthUses(it.alt.i).length>0;
         return `(${where}. Consider replacing with ${altText(it.alt)}${have?', which is already on your list':''}, so you don't buy a whole ${name.toLowerCase()} for one recipe.)`;
       };
-      const say=()=>{ const cur=swapFor(name); txt.textContent = cur ? (cur.status==='applied' ? `Replaced: ${it.alt.skip?'skipping it':'using '+altText(it.alt)} (recipe updated)` : `Replacing: ${it.alt.skip?'skipping it':'using '+altText(it.alt)} · Claude will update the recipe`) : whyText(); box.classList.toggle('on',!!cur); row.classList.toggle('replaced',!!cur); };
-      cb.addEventListener('change',async()=>{ cb.disabled=true; const ok=await toggleSwap(name,it.alt,uses,cb.checked); if(!ok) cb.checked=!cb.checked; cb.disabled=false; say(); });
+      const say=()=>{ const cur=swapFor(name)||(it.alt.chosen?{status:'applied'}:null); txt.textContent = cur ? (cur.status==='applied' ? `Replaced: ${it.alt.skip?'skipping it':'using '+altText(it.alt)} (recipe updated)` : `Replacing: ${it.alt.skip?'skipping it':'using '+altText(it.alt)} · Claude will update the recipe`) : whyText(); box.classList.toggle('on',!!cur); row.classList.toggle('replaced',!!cur); };
+      cb.addEventListener('change',async()=>{ cb.disabled=true; const ok=await toggleSwap(name,it.alt,uses,cb.checked); if(!ok){ cb.checked=!cb.checked; cb.disabled=false; say(); return; } renderShopping(); });
       box.append(cb,txt); row.appendChild(box); say();
     }
   }

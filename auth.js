@@ -47,7 +47,7 @@ async function start(){
   const sw = await sb.from('menu_swaps').select('month_id,ingredient,replacement,status');
   window.MENU_SWAPS = (sw.data || []);
   const s = document.createElement('script');
-  s.src = 'app.js?v=2027-01k';
+  s.src = 'app.js?v=2027-01l';
   s.onload = () => { gate.classList.add('hidden'); room.classList.remove('hidden'); };
   document.body.appendChild(s);
   const c = document.createElement('script');
