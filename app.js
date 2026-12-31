@@ -13,10 +13,27 @@ const state = {
   shoppingMode: 'weekly',
   ...startingView(),
   dinnerEdits: readJSON(STORAGE.dinnerEdits, {}),
-  checks: readJSON(STORAGE.shoppingChecks, {}),
+  checks: window.SHARED_CHECKS || readJSON(STORAGE.shoppingChecks, {}),
   customItems: readJSON(STORAGE.customItems, [])
 };
 
+// Shopping check-offs are shared in Supabase so Owen and Abbie see the same list.
+async function saveCheck(key,on){
+  writeJSON(STORAGE.shoppingChecks,state.checks);
+  if(!window.sb||window.SHARED_CHECKS==null) return;
+  const r = on ? await window.sb.from('shopping_checks').upsert({key,checked:true,updated_by:window.HOME_EMAIL,updated_at:new Date().toISOString()})
+               : await window.sb.from('shopping_checks').delete().eq('key',key);
+  if(r.error) console.warn('check not saved',r.error.message);
+}
+(async function migrateLocalChecks(){
+  // One time: move Owen's existing on-phone checks up to the shared list.
+  if(window.HOME_ROLE!=='owner'||window.HOME_PREVIEW||!window.sb||window.SHARED_CHECKS==null) return;
+  if(Object.keys(window.SHARED_CHECKS).length) return;
+  const local=readJSON(STORAGE.shoppingChecks,{}); const keys=Object.keys(local).filter(k=>local[k]);
+  if(!keys.length) return;
+  const {error}=await window.sb.from('shopping_checks').upsert(keys.map(key=>({key,checked:true,updated_by:window.HOME_EMAIL})));
+  if(!error){ keys.forEach(k=>state.checks[k]=true); }
+})();
 function readJSON(key, fallback){
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 }
@@ -331,7 +348,7 @@ function checkRow(key,name,qty,check,it){
   const id='c-'+hashKey(key);
   row.innerHTML=`<input type="checkbox" id="${id}" ${checked?'checked':''}><label for="${id}">${it&&it.days&&it.days.length?`<span class="ing-name" role="button" tabindex="0" aria-expanded="false">${escapeHTML(name)} <span class="ing-caret">▾</span></span>`:escapeHTML(name)} ${qty?`<span class="qty${check?'':' qty-buy'}">${escapeHTML(qty)}</span>`:''}${check?'<span class="pantry-check">check pantry first</span>':''}</label>`;
   row.querySelector('input').addEventListener('change',e=>{
-    state.checks[key]=e.target.checked;writeJSON(STORAGE.shoppingChecks,state.checks);row.classList.toggle('checked',e.target.checked);updateProgress();
+    if(e.target.checked) state.checks[key]=true; else delete state.checks[key]; saveCheck(key,e.target.checked);row.classList.toggle('checked',e.target.checked);updateProgress();
   });
   if(it&&it.adds&&it.adds.length){ const n=document.createElement('span'); n.className='swap-add'; n.textContent=`includes the swap for ${[...new Set(it.adds)].join(', ').toLowerCase()}`; row.querySelector('label').appendChild(n); }
   const nameBtn=row.querySelector('.ing-name');
@@ -383,7 +400,7 @@ function renderCustomItems(wrap){
   state.customItems.forEach(item=>{
     const row=checkRow(`custom|${item.id}`,item.name,'');
     const del=document.createElement('button');del.className='text-btn';del.textContent='remove';del.style.marginLeft='auto';
-    del.addEventListener('click',()=>{state.customItems=state.customItems.filter(x=>x.id!==item.id);writeJSON(STORAGE.customItems,state.customItems);delete state.checks[`custom|${item.id}`];writeJSON(STORAGE.shoppingChecks,state.checks);renderShopping();});
+    del.addEventListener('click',()=>{state.customItems=state.customItems.filter(x=>x.id!==item.id);writeJSON(STORAGE.customItems,state.customItems);delete state.checks[`custom|${item.id}`];saveCheck(`custom|${item.id}`,false);renderShopping();});
     row.appendChild(del);block.appendChild(row);
   });wrap.appendChild(block);
 }
@@ -393,7 +410,7 @@ document.getElementById('addItemForm').addEventListener('submit',e=>{
   state.customItems.push({id:Date.now(),name});writeJSON(STORAGE.customItems,state.customItems);input.value='';renderShopping();
 });
 
-document.getElementById('clearChecks').addEventListener('click',()=>{state.checks={};writeJSON(STORAGE.shoppingChecks,{});renderShopping();});
+document.getElementById('clearChecks').addEventListener('click',async()=>{state.checks={};writeJSON(STORAGE.shoppingChecks,{});if(window.sb&&window.SHARED_CHECKS!=null){const r=await window.sb.from('shopping_checks').delete().neq('key','');if(r.error) console.warn(r.error.message);}renderShopping();});
 
 function updateProgress(){
   const rows=[...document.querySelectorAll('#shoppingList .item-row[data-check-key]')];

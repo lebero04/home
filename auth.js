@@ -44,15 +44,32 @@ async function start(){
     return;
   }
   window.SITE_MONTHS = data.map((r) => r.data);
+  // Who is signed in decides what shows. Abbie (partner) gets the kitchen only; Owen can preview her view with ?as=abbie.
+  const rr = await sb.rpc('my_home_role');
+  const realRole = (rr && rr.data) || 'none';
+  const preview = realRole === 'owner' && new URLSearchParams(location.search).get('as') === 'abbie';
+  window.HOME_ROLE = preview ? 'partner' : realRole;
+  window.HOME_PREVIEW = preview;
+  if (window.HOME_ROLE !== 'owner') {
+    document.querySelectorAll('[data-owner-only]').forEach((el) => el.remove());
+    const eb = document.getElementById('homeEyebrow'); if (eb) eb.textContent = 'OUR HOME';
+  }
+  if (preview) document.getElementById('previewBanner').classList.remove('hidden');
+  const ck = await sb.from('shopping_checks').select('key,checked');
+  window.SHARED_CHECKS = ck.error ? null : Object.fromEntries((ck.data || []).filter((r) => r.checked).map((r) => [r.key, true]));
+  const ses = await sb.auth.getSession();
+  window.HOME_EMAIL = ses && ses.data && ses.data.session ? ses.data.session.user.email : null;
   const sw = await sb.from('menu_swaps').select('month_id,ingredient,replacement,status');
   window.MENU_SWAPS = (sw.data || []);
   const s = document.createElement('script');
-  s.src = 'app.js?v=2027-01m';
+  s.src = 'app.js?v=2027-01n';
   s.onload = () => { gate.classList.add('hidden'); room.classList.remove('hidden'); };
   document.body.appendChild(s);
-  const c = document.createElement('script');
-  c.src = 'closet.js?v=1';
-  document.body.appendChild(c);
+  if (window.HOME_ROLE === 'owner') {
+    const c = document.createElement('script');
+    c.src = 'closet.js?v=1';
+    document.body.appendChild(c);
+  }
 }
 
 sb.auth.onAuthStateChange((_event, session) => {
