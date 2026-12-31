@@ -43,6 +43,14 @@ function mealFor(day){
   return {...base, meal: edited, link: undefined, steps: undefined};
 }
 
+const COOKS={owen:['O','Owen'],abbie:['A','Abbie'],both:['O+A','Owen & Abbie'],out:['Out','Eating out'],left:['LO','Leftovers']};
+function cookOf(info){ return (info.cook||'').toLowerCase() || (info.tag==='left' ? 'left' : info.meal ? 'tbd' : ''); }
+function cookBubble(info){
+  const c=cookOf(info); if(!c) return '';
+  const [short,long]=COOKS[c]||['?','Cook not set'];
+  return `<span class="cook-bubble cook-${escapeAttr(c)}" title="${escapeAttr(long)}" aria-label="Cooking: ${escapeAttr(long)}">${escapeHTML(short)}</span>`;
+}
+
 const panel = document.getElementById('panel');
 const scrim = document.getElementById('scrim');
 const panelTitle = document.getElementById('panelTitle');
@@ -124,7 +132,7 @@ function renderDinner(){
     if(info.prep) tags.push('<span class="tag prep">meal prep</span>');
     const cooking = info.meal && info.tag!=='left' && !info.noshop;
     const photo = cooking ? `<div class="meal-photo${info.photo?'':' placeholder'}" ${info.photo?`data-photo="${escapeAttr(info.photo)}"`:''} aria-hidden="true">${info.photo?'':'<span>🍽</span><small>Your photo here</small>'}</div>` : '';
-    card.innerHTML=`<div class="date-chip"><span class="dow">${dayLabel(day).toUpperCase()}</span><span class="num">${day}</span></div>
+    card.innerHTML=`<div class="date-chip"><span class="dow">${dayLabel(day).toUpperCase()}</span><span class="num">${day}</span>${cookBubble(info)}</div>
       <div>${photo}<div class="meal-name">${escapeHTML(display)}</div>${note?`<div class="meal-note">${escapeHTML(note)}</div>`:''}${info.link?`<a class="recipe-link" href="${escapeAttr(info.link)}" target="_blank" rel="noopener">Recipe: ${escapeHTML(info.source||'link')} ↗</a>`:info.source?`<div class="recipe-src">Recipe: ${escapeHTML(info.source)}</div>`:''}${info.breakfast?`<div class="meal-extra">Breakfast: ${escapeHTML(info.breakfast)}</div>`:''}${info.lunch?`<div class="meal-extra">Lunch: ${escapeHTML(info.lunch)}</div>`:''}${info.steps?`<details class="cook-plan"><summary>Cooking plan</summary><ol>${info.steps.map(s=>`<li>${escapeHTML(s)}</li>`).join('')}</ol></details>`:''}${tags.length?`<div class="meal-tags">${tags.join('')}</div>`:''}</div>
       <button class="edit-btn" aria-label="Edit dinner for ${monthName()} ${day}">✎</button>`;
     card.querySelector('.edit-btn').addEventListener('click',()=>editDinner(card,day,display));
@@ -159,7 +167,7 @@ function renderMonth(wrap){
   for(let i=0;i<new Date(year,month,1).getDay();i++) html+='<div class="calendar-day empty"></div>';
   for(let day=1;day<=new Date(year,month+1,0).getDate();day++){
     const info=mealFor(day); const label=info.meal||info.note||(info.prep?'Meal prep':'—');
-    html+=`<div class="calendar-day ${info.noshop?'noshop':''} ${isToday(day)?'current':''}"><div class="daynum">${day}</div><div class="mini-meal">${escapeHTML(label)}</div></div>`;
+    html+=`<div class="calendar-day ${info.noshop?'noshop':''} ${isToday(day)?'current':''}"><div class="daynum">${day}${cookBubble(info)}</div><div class="mini-meal">${info.link?`<a href="${escapeAttr(info.link)}" target="_blank" rel="noopener">${escapeHTML(label)}</a>`:escapeHTML(label)}</div></div>`;
   }
   html+='</div>';wrap.innerHTML=html;
 }

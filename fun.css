@@ -76,3 +76,10 @@
   .panel.open{transform:translateY(0)}
   .panel-header h1{font-size:28px}
 }
+
+/* who's cooking bubbles */
+.cook-bubble{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:18px;padding:0 6px;margin-left:4px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.02em;line-height:1;color:#fff;background:#9aa0a6;vertical-align:middle}
+.date-chip:has(.cook-bubble){height:auto;min-height:48px;padding:6px 0}
+.date-chip .cook-bubble{margin:4px 0 0;box-shadow:0 0 0 1.5px #fff}
+.cook-owen{background:#2e86ab}.cook-abbie{background:#d6457a}.cook-both{background:#7b4fb8}.cook-out{background:#f3a712;color:#3d2600}.cook-left{background:#4c9a2a}.cook-tbd{background:#c9c9c9;color:#444}
+.mini-meal a{color:inherit;text-decoration:underline;text-decoration-thickness:1px}
