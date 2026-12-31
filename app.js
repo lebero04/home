@@ -215,15 +215,28 @@ function renderWeekly(wrap){
   const days=week.days.filter(day=>dayIngr[day]?.length);
   if(!days.length){wrap.innerHTML='<div class="empty-note">Nothing to shop for this week — eating out or no dinner planned yet.</div>';return;}
   const agg=addUp(days);
-  const cats={};Object.values(agg).forEach(it=>(cats[it.cat]??=[]).push(it));
+  const intro=document.createElement('p');intro.className='section-copy list-intro';intro.textContent='Fresh and perishable items for this week. Shelf-stable staples are on the Monthly stock-up list.';wrap.appendChild(intro);
+  const cats={};Object.values(agg).filter(it=>!lastsMonth(it)).forEach(it=>(cats[it.cat]??=[]).push(it));
   Object.entries(cats).forEach(([cat,items])=>{
     const block=document.createElement('section');block.className='cat-block';
     block.innerHTML=`<h3 class="cat-title">${escapeHTML(cat)}</h3>`;
-    items.forEach((it,idx)=>block.appendChild(checkRow(scoped(`weekly|${state.activeWeek}|${cat}|${it.name}`),it.name,sumQty(it.qtys))));
+    items.forEach((it,idx)=>block.appendChild(checkRow(scoped(`weekly|${state.activeWeek}|${cat}|${it.name}`),it.name,sumQty(it.qtys),mayOwn(it.name))));
     wrap.appendChild(block);
   });
 }
 
+// Monthly vs weekly: shelf-stable things are bought once at the start of the month; fresh things each week.
+const MONTH_DAIRY=/^(salted )?butter$|parmesan|mayonnaise|dressing/i;
+const MONTH_PRODUCE=/^garlic$|yellow onion|^shallot|frozen/i;
+function lastsMonth(it){
+  if(it.cat==='Pantry') return true;
+  if(it.cat==='Dairy & Refrigerated') return MONTH_DAIRY.test(it.name);
+  if(it.cat==='Produce') return MONTH_PRODUCE.test(it.name);
+  return false;
+}
+// Things you may already have at home: check the pantry or fridge before buying.
+const PANTRY_CHECK=/oil|vinegar|honey|maple|sugar|flour|baking|cornstarch|vanilla|soy|tamari|worcestershire|dijon|mustard|hot sauce|mayo|butter|^eggs$|^garlic$|rice|broth|tomato paste|sesame|capers|panko|black pepper|flakes|powder|paprika|cumin|oregano|cinnamon|turmeric|garam|bay leaves|seasoning|cayenne|parmesan|^(whole )?milk$|chili crisp|gochujang|salt|ricotta/i;
+function mayOwn(name){ return PANTRY_CHECK.test(name) && !/buttermilk|coconut|olives/i.test(name); }
 // Gather every ingredient for the given days, keyed by name.
 function addUp(days){
   const agg={};
@@ -244,26 +257,23 @@ function sumQty(qtys){
   });
   return [...[...sums].map(([u,n])=>`${n} ${n>1&&u&&!fixed.includes(u)?plural[u]||u+'s':u}`.trim()),...text].join(' + ');
 }
-function masterFor(m){
-  if(m.master) return m.master;
-  const cats={};
-  Object.values(addUp(Object.keys(m.dayIngr))).forEach(it=>(cats[it.cat]??=[]).push([it.name,sumQty(it.qtys)]));
-  return Object.entries(cats).map(([cat,items])=>({cat,items}));
-}
-
 function renderMaster(wrap){
-  masterFor(current()).forEach(block=>{
-    const el=document.createElement('section');el.className='cat-block';el.innerHTML=`<h3 class="cat-title">${escapeHTML(block.cat)}</h3>`;
-    block.items.forEach((it,idx)=>el.appendChild(checkRow(scoped(`master|${block.cat}|${idx}`),it[0],it[1])));
+  const intro=document.createElement('p');intro.className='section-copy list-intro';intro.textContent=`Stock up at the start of ${monthName()}: shelf-stable items for every dinner this month. Fresh items are on each week's list.`;wrap.appendChild(intro);
+  const cats={};
+  Object.values(addUp(Object.keys(current().dayIngr||{}))).filter(lastsMonth).forEach(it=>(cats[it.cat]??=[]).push(it));
+  Object.entries(cats).forEach(([cat,items])=>{
+    const el=document.createElement('section');el.className='cat-block';el.innerHTML=`<h3 class="cat-title">${escapeHTML(cat)}</h3>`;
+    items.sort((x,y)=>mayOwn(x.name)-mayOwn(y.name)||x.name.localeCompare(y.name));
+    items.forEach(it=>el.appendChild(checkRow(scoped(`monthly|${cat}|${it.name}`),it.name,sumQty(it.qtys),mayOwn(it.name))));
     wrap.appendChild(el);
   });
 }
 
-function checkRow(key,name,qty){
+function checkRow(key,name,qty,check){
   const row=document.createElement('div'); const checked=!!state.checks[key];
   row.className='item-row'+(checked?' checked':'');
   const id='c-'+hashKey(key);
-  row.innerHTML=`<input type="checkbox" id="${id}" ${checked?'checked':''}><label for="${id}">${escapeHTML(name)} ${qty?`<span class="qty">— ${escapeHTML(qty)}</span>`:''}</label>`;
+  row.innerHTML=`<input type="checkbox" id="${id}" ${checked?'checked':''}><label for="${id}">${escapeHTML(name)} ${qty?`<span class="qty">— ${escapeHTML(qty)}</span>`:''}${check?'<span class="pantry-check">check pantry first</span>':''}</label>`;
   row.querySelector('input').addEventListener('change',e=>{
     state.checks[key]=e.target.checked;writeJSON(STORAGE.shoppingChecks,state.checks);row.classList.toggle('checked',e.target.checked);updateProgress();
   });
