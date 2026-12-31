@@ -1,0 +1,78 @@
+/* Kitchen table panel: full screen and a brighter, playful palette. */
+:root{
+  --tomato:#e4572e; --saffron:#f3a712; --basil:#4c9a2a; --plum:#8e4a9e; --sky:#2e86ab; --berry:#d1386c;
+  --cream:#fff8ec;
+}
+
+/* Full screen: the living room isn't needed while you're planning */
+.panel{top:0;right:0;bottom:0;left:0;width:100%;height:100dvh;border-radius:0;transform:translateY(100%);
+  background:
+    radial-gradient(1200px 380px at 110% -10%, rgba(243,167,18,.18), transparent 60%),
+    radial-gradient(900px 340px at -10% 0%, rgba(228,87,46,.14), transparent 60%),
+    var(--cream);
+  padding:22px max(18px, calc((100vw - 820px) / 2)) 40px}
+.panel.open{transform:translateY(0)}
+.panel-grabber{display:none!important}
+.panel-header h1{font-size:34px;background:linear-gradient(90deg,var(--tomato),var(--saffron));-webkit-background-clip:text;background-clip:text;color:transparent}
+.panel-eyebrow{color:var(--tomato);letter-spacing:.14em}
+.close-btn{background:white;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+
+/* Tabs become colorful pills */
+.primary-tabs{border-bottom:0;gap:8px;margin:18px 0}
+.primary-tab{padding:9px 16px;border-radius:999px;background:white;border:1px solid rgba(0,0,0,.06)}
+.primary-tab.active{background:var(--tomato);color:white;border-color:var(--tomato)}
+.primary-tab.active:after{display:none}
+.primary-tab[data-tab="shopping"].active{background:var(--basil);border-color:var(--basil)}
+
+.month-nav strong{font-size:22px}
+.month-nav button{background:white;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+
+/* Week chips */
+.week-btn{border-radius:14px;padding:9px 12px}
+.week-btn.active{border-color:var(--saffron);background:#fff1cf;box-shadow:0 3px 10px rgba(243,167,18,.25)}
+
+/* Dinner cards: a different color for each day of the week */
+.dinner-list{gap:12px}
+.dinner-card{border:0;border-radius:18px;box-shadow:0 4px 18px rgba(60,40,20,.07);border-left:6px solid var(--day,var(--tomato))}
+.dinner-card:nth-child(7n+1){--day:var(--tomato)}
+.dinner-card:nth-child(7n+2){--day:var(--saffron)}
+.dinner-card:nth-child(7n+3){--day:var(--basil)}
+.dinner-card:nth-child(7n+4){--day:var(--sky)}
+.dinner-card:nth-child(7n+5){--day:var(--plum)}
+.dinner-card:nth-child(7n+6){--day:var(--berry)}
+.dinner-card:nth-child(7n+7){--day:#e07a5f}
+.date-chip{background:var(--day,var(--tomato));color:white;border-radius:14px}
+.date-chip .dow{color:rgba(255,255,255,.85)}
+.dinner-card.today-card{box-shadow:0 0 0 3px var(--saffron),0 8px 24px rgba(243,167,18,.25)}
+.meal-name{font-size:16px}
+.recipe-link{color:var(--tomato);font-weight:700}
+.tag{border-radius:999px;padding:3px 9px;font-weight:700}
+.tag.left{background:#e6f2dd;color:var(--basil)}
+.tag.lunch{background:#e3f0f7;color:var(--sky)}
+.meal-extra{color:var(--sky)}
+.meal-photo.placeholder{background:linear-gradient(135deg,#fff1cf,#fde2d8);border:0}
+
+/* Sweets box */
+.sweets-box{background:linear-gradient(135deg,#fde4ee,#fff1cf);border:0;border-radius:18px;box-shadow:0 4px 18px rgba(209,56,108,.12)}
+.sweets-box .section-kicker{color:var(--berry)}
+
+/* Shopping */
+.shopping-mode{background:white;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.mode-btn.active{background:var(--basil);color:white}
+.progress-track{height:9px;background:#efe6d6}
+.progress-fill{background:linear-gradient(90deg,var(--basil),var(--saffron))}
+.cat-block{background:white;border-radius:18px;padding:12px 14px;box-shadow:0 4px 16px rgba(60,40,20,.06);border-top:5px solid var(--cat,var(--basil))}
+.cat-block:nth-of-type(5n+1){--cat:var(--basil)}
+.cat-block:nth-of-type(5n+2){--cat:var(--tomato)}
+.cat-block:nth-of-type(5n+3){--cat:var(--sky)}
+.cat-block:nth-of-type(5n+4){--cat:var(--saffron)}
+.cat-block:nth-of-type(5n+5){--cat:var(--plum)}
+.cat-title{border-bottom:0;color:var(--cat,var(--ink))}
+.item-row input{accent-color:var(--basil);width:18px;height:18px}
+.add-item-form button{background:var(--basil);color:white}
+
+@media (max-width:760px){
+  .panel{top:0;bottom:0;height:100dvh;padding:16px 14px 32px;border-radius:0;transform:translateY(100%)}
+  .panel.open{transform:translateY(0)}
+  .panel-header h1{font-size:28px}
+}
