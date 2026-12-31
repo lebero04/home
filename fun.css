@@ -83,3 +83,4 @@
 .date-chip .cook-bubble{margin:4px 0 0;box-shadow:0 0 0 1.5px #fff}
 .cook-owen{background:#2e86ab}.cook-abbie{background:#d6457a}.cook-both{background:#7b4fb8}.cook-out{background:#f3a712;color:#3d2600}.cook-left{background:#4c9a2a}.cook-tbd{background:#c9c9c9;color:#444}
 .mini-meal a{color:inherit;text-decoration:underline;text-decoration-thickness:1px}
+.ingr-list ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:3px}.ingr-list b{display:inline-block;min-width:4.5em;font-weight:700}
