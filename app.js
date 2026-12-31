@@ -302,10 +302,30 @@ function checkRow(key,name,qty,check,it){
   const row=document.createElement('div'); const checked=!!state.checks[key];
   row.className='item-row'+(checked?' checked':'');
   const id='c-'+hashKey(key);
-  row.innerHTML=`<input type="checkbox" id="${id}" ${checked?'checked':''}><label for="${id}">${escapeHTML(name)} ${qty?`<span class="qty${check?'':' qty-buy'}">${escapeHTML(qty)}</span>`:''}${check?'<span class="pantry-check">check pantry first</span>':''}</label>`;
+  row.innerHTML=`<input type="checkbox" id="${id}" ${checked?'checked':''}><label for="${id}">${it&&it.days&&it.days.length?`<span class="ing-name" role="button" tabindex="0" aria-expanded="false">${escapeHTML(name)} <span class="ing-caret">▾</span></span>`:escapeHTML(name)} ${qty?`<span class="qty${check?'':' qty-buy'}">${escapeHTML(qty)}</span>`:''}${check?'<span class="pantry-check">check pantry first</span>':''}</label>`;
   row.querySelector('input').addEventListener('change',e=>{
     state.checks[key]=e.target.checked;writeJSON(STORAGE.shoppingChecks,state.checks);row.classList.toggle('checked',e.target.checked);updateProgress();
   });
+  const nameBtn=row.querySelector('.ing-name');
+  if(nameBtn){
+    const open=(e)=>{
+      e.preventDefault(); e.stopPropagation();
+      let dd=row.querySelector('.ing-recipes');
+      if(dd){ dd.remove(); nameBtn.setAttribute('aria-expanded','false'); row.classList.remove('open'); return; }
+      dd=document.createElement('ul'); dd.className='ing-recipes';
+      it.days.slice().sort((a,b)=>a-b).forEach(day=>{
+        const info=mealFor(day); const k=name.toLowerCase();
+        const line=(current().dayIngr[day]||[]).find(x=>x.i.toLowerCase()===k);
+        const li=document.createElement('li');
+        const d=new Date(current().year,current().month,day).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+        li.innerHTML=`<span class="ing-day">${escapeHTML(d)}</span> ${escapeHTML(info.meal||info.note||'Dinner')}${line&&line.q?` <span class="ing-amt">${escapeHTML(String(line.q))}</span>`:''}`;
+        dd.appendChild(li);
+      });
+      row.appendChild(dd); nameBtn.setAttribute('aria-expanded','true'); row.classList.add('open');
+    };
+    nameBtn.addEventListener('click',open);
+    nameBtn.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' ') open(e); });
+  }
   if(it&&it.alt){
     const uses=monthUses(name);
     if(uses.length===1){
