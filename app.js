@@ -157,6 +157,7 @@ function renderDinner(){
     box.innerHTML=`<div class="section-kicker">THIS MONTH'S SWEETS</div>`+mo.sweets.map(s=>`<div class="sweet-item"><span class="meal-name">${escapeHTML(s.meal)}</span>${s.link?`<a class="recipe-link" href="${escapeAttr(s.link)}" target="_blank" rel="noopener">Recipe: ${escapeHTML(s.source||'link')} ↗</a>`:s.source?`<div class="recipe-src">Recipe: ${escapeHTML(s.source)}</div>`:''}</div>`).join('');
     wrap.appendChild(box);
   }
+  if(wk.theme){ const t=document.createElement('p'); t.className='week-theme'; t.innerHTML=`<span class="week-theme-label">${escapeHTML(wk.label)} theme</span>${escapeHTML(wk.theme)}`; wrap.appendChild(t); }
   wk.days.forEach(day=>{
     const info=mealFor(day);
     const card=document.createElement('article');
@@ -177,7 +178,17 @@ function renderDinner(){
     if(ph&&window.sb){ window.sb.storage.from('meal-photos').createSignedUrl(ph.dataset.photo, 3600).then(({data})=>{ if(data&&data.signedUrl){ ph.style.backgroundImage=`url("${data.signedUrl}")`; } }); }
     wrap.appendChild(card);
   });
+  wrap.appendChild(nextMonthButton());
   renderMonth(monthWrap);
+}
+function nextMonthButton(){
+  const frag=document.createElement('div'); frag.className='next-month-wrap';
+  const nxt=MONTHS[state.monthIdx+1], prv=MONTHS[state.monthIdx-1];
+  const mk=(m,step,label)=>{ const b=document.createElement('button'); b.type='button'; b.className='next-month-btn'+(step<0?' back':''); b.textContent=label; b.addEventListener('click',()=>{ changeMonth(step); document.getElementById('dinnerList').scrollIntoView({block:'start'}); }); return b; };
+  const name=m=>new Date(m.year,m.month,1).toLocaleDateString('en-US',{month:'long'});
+  if(nxt) frag.appendChild(mk(nxt,1,`${nxt.preliminary?'Preview':'See'} the ${name(nxt)} menu →`));
+  else if(prv) frag.appendChild(mk(prv,-1,`← Back to ${name(prv)}`));
+  return frag;
 }
 
 function editDinner(card,day,current){
@@ -201,12 +212,17 @@ function renderMonth(wrap){
   const dow=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   let html=`<div class="calendar-head">${dow.map(d=>`<div>${d}</div>`).join('')}</div><div class="calendar-grid">`;
   const {year,month}=current();
-  for(let i=0;i<new Date(year,month,1).getDay();i++) html+='<div class="calendar-day empty"></div>';
+  const wks=current().weeks||[];
   for(let day=1;day<=new Date(year,month+1,0).getDate();day++){
+    const wkStart=wks.find(w=>w.days&&w.days[0]===day);
+    const dow0=new Date(year,month,day).getDay();
+    if(wkStart&&wkStart.theme&&(day===1||dow0===0)) html+=`<div class="cal-theme"><b>${escapeHTML(wkStart.label)}:</b> ${escapeHTML(wkStart.theme)}</div>`;
+    if(day===1) for(let i=0;i<dow0;i++) html+='<div class="calendar-day empty"></div>';
     const info=mealFor(day); const label=info.meal||info.note||(info.prep?'Meal prep':'—');
     html+=`<div class="calendar-day ${info.noshop?'noshop':''} ${isToday(day)?'current':''}"><div class="daynum">${day}${cookBubble(info,day)}</div><div class="mini-meal">${info.link?`<a href="${escapeAttr(info.link)}" target="_blank" rel="noopener">${escapeHTML(label)}</a>`:escapeHTML(label)}</div></div>`;
   }
   html+='</div>';wrap.innerHTML=html;
+  wrap.appendChild(nextMonthButton());
 }
 
 document.getElementById('calendarToggle').addEventListener('click',e=>{
@@ -257,7 +273,7 @@ function renderWeekly(wrap){
   Object.entries(cats).forEach(([cat,items])=>{
     const block=document.createElement('section');block.className='cat-block';
     block.innerHTML=`<h3 class="cat-title">${escapeHTML(cat)}</h3>`;
-    items.forEach((it,idx)=>block.appendChild(checkRow(scoped(`weekly|${state.activeWeek}|${cat}|${it.name}`),it.name,sumQty(it.qtys),mayOwn(it.name),it)));
+    items.sort((a,b)=>(!!state.checks[scoped(`weekly|${state.activeWeek}|${cat}|${a.name}`)])-(!!state.checks[scoped(`weekly|${state.activeWeek}|${cat}|${b.name}`)])); items.forEach((it,idx)=>block.appendChild(checkRow(scoped(`weekly|${state.activeWeek}|${cat}|${it.name}`),it.name,sumQty(it.qtys),mayOwn(it.name),it)));
     wrap.appendChild(block);
   });
 }
@@ -336,7 +352,7 @@ function renderMaster(wrap){
   Object.values(addUp(Object.keys(current().dayIngr||{}))).filter(lastsMonth).forEach(it=>(cats[it.cat]??=[]).push(it));
   Object.entries(cats).forEach(([cat,items])=>{
     const el=document.createElement('section');el.className='cat-block';el.innerHTML=`<h3 class="cat-title">${escapeHTML(cat)}</h3>`;
-    items.sort((x,y)=>mayOwn(x.name)-mayOwn(y.name)||x.name.localeCompare(y.name));
+    items.sort((x,y)=>(!!state.checks[scoped(`monthly|${cat}|${x.name}`)])-(!!state.checks[scoped(`monthly|${cat}|${y.name}`)])||mayOwn(x.name)-mayOwn(y.name)||x.name.localeCompare(y.name));
     items.forEach(it=>el.appendChild(checkRow(scoped(`monthly|${cat}|${it.name}`),it.name,sumQty(it.qtys),mayOwn(it.name),it)));
     wrap.appendChild(el);
   });
