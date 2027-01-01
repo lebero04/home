@@ -111,15 +111,19 @@ function setTab(tab){
   document.querySelectorAll('.primary-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.getElementById('dinnerPanel').classList.toggle('active',tab==='dinner');
   document.getElementById('shoppingPanel').classList.toggle('active',tab==='shopping');
-  panelTitle.textContent = tab === 'dinner' ? 'Dinner Schedule' : 'Shopping List';
+  const rp=document.getElementById('recipesPanel'); if(rp) rp.classList.toggle('active',tab==='recipes');
+  document.querySelector('.month-nav').classList.toggle('hidden',tab==='recipes');
+  panelTitle.textContent = tab === 'dinner' ? 'Dinner Schedule' : tab === 'recipes' ? 'Recipe Book' : 'Shopping List';
   document.querySelectorAll('.table-toggle-btn').forEach(b => {
     const active = b.dataset.open === tab;
     b.classList.toggle('active',active);
     b.setAttribute('aria-pressed',String(active));
   });
   renderMonthNav();
+  if(tab==='recipes'){ if(window.renderRecipes) window.renderRecipes(); return; }
   if(tab==='dinner') renderDinner(); else renderShopping();
 }
+window.openKitchen = openPanel;
 
 document.querySelectorAll('.table-toggle-btn').forEach(b => b.addEventListener('click',()=>openPanel(b.dataset.open)));
 document.querySelectorAll('.primary-tab').forEach(b => b.addEventListener('click',()=>setTab(b.dataset.tab)));
@@ -172,7 +176,7 @@ function renderDinner(){
     const cooking = info.meal && info.tag!=='left' && !info.noshop;
     const photo = cooking ? `<div class="meal-photo${info.photo?'':' placeholder'}" ${info.photo?`data-photo="${escapeAttr(info.photo)}"`:''} aria-hidden="true">${info.photo?'':'<span>🍽</span><small>Your photo here</small>'}</div>` : '';
     card.innerHTML=`<div class="date-chip"><span class="dow">${dayLabel(day).toUpperCase()}</span><span class="num">${day}</span>${cookBubble(info,day)}</div>
-      <div class="meal-main">${photo}<div class="meal-body"><div class="meal-name">${escapeHTML(display)}</div>${note?`<div class="meal-note">${escapeHTML(note)}</div>`:''}${info.link?`<a class="recipe-link" href="${escapeAttr(info.link)}" target="_blank" rel="noopener">Recipe: ${escapeHTML(info.source||'link')} ↗</a>`:info.source?`<div class="recipe-src">Recipe: ${escapeHTML(info.source)}</div>`:''}${info.portions?`<div class="portions">🍽 ${escapeHTML(info.portions.plan)}${info.portions.scaled?`<span>${escapeHTML(info.portions.scaled)}</span>`:''}</div>`:''}${info.breakfast?`<div class="meal-extra">Breakfast: ${escapeHTML(info.breakfast)}</div>`:''}${info.lunch?`<div class="meal-extra">Lunch: ${escapeHTML(info.lunch)}</div>`:''}${(current().dayIngr&&current().dayIngr[day]&&current().dayIngr[day].length)?`<details class="cook-plan ingr-list"><summary>Ingredients (${current().dayIngr[day].length})</summary><ul>${current().dayIngr[day].map(ingrLine).join('')}</ul></details>`:''}${info.steps?`<details class="cook-plan"><summary>Cooking plan</summary><ol>${info.steps.map(s=>`<li>${escapeHTML(s)}</li>`).join('')}</ol></details>`:''}${tags.length?`<div class="meal-tags">${tags.join('')}</div>`:''}</div></div>
+      <div class="meal-main">${photo}<div class="meal-body"><div class="meal-name">${escapeHTML(display)}</div>${note?`<div class="meal-note">${escapeHTML(note)}</div>`:''}${info.link?`<a class="recipe-link" href="${escapeAttr(info.link)}" target="_blank" rel="noopener">Recipe: ${escapeHTML(info.source||'link')} ↗</a>`:info.source?`<div class="recipe-src">Recipe: ${escapeHTML(info.source)}</div>`:''}${info.recipe_id&&window.HOME_ROLE==='owner'?`<button class="rb-open" data-open-recipe="${escapeAttr(info.recipe_id)}">📖 Recipe book</button>`:''}${info.portions?`<div class="portions">🍽 ${escapeHTML(info.portions.plan)}${info.portions.scaled?`<span>${escapeHTML(info.portions.scaled)}</span>`:''}</div>`:''}${info.breakfast?`<div class="meal-extra">Breakfast: ${escapeHTML(info.breakfast)}</div>`:''}${info.lunch?`<div class="meal-extra">Lunch: ${escapeHTML(info.lunch)}</div>`:''}${(current().dayIngr&&current().dayIngr[day]&&current().dayIngr[day].length)?`<details class="cook-plan ingr-list"><summary>Ingredients (${current().dayIngr[day].length})</summary><ul>${current().dayIngr[day].map(ingrLine).join('')}</ul></details>`:''}${info.steps?`<details class="cook-plan"><summary>Cooking plan</summary><ol>${info.steps.map(s=>`<li>${escapeHTML(s)}</li>`).join('')}</ol></details>`:''}${tags.length?`<div class="meal-tags">${tags.join('')}</div>`:''}</div></div>
       <button class="edit-btn" aria-label="Edit dinner for ${monthName()} ${day}">✎</button>`;
     card.querySelector('.edit-btn').addEventListener('click',()=>editDinner(card,day,display));
     const ph=card.querySelector('.meal-photo[data-photo]');
@@ -460,3 +464,5 @@ if(!localStorage.getItem(STORAGE.tipSeen)) setTimeout(showTip,450);
 renderMonthNav();
 renderDinner();
 renderShopping();
+
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-open-recipe]'); if(b&&window.openRecipe){ e.preventDefault(); window.openRecipe(b.dataset.openRecipe); } });

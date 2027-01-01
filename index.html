@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=2027-01b" />
   <link rel="stylesheet" href="private.css?v=3" />
-  <link rel="stylesheet" href="fun.css?v=15" />
+  <link rel="stylesheet" href="fun.css?v=16" />
 </head>
 <body>
   <div class="gate" id="gate">
@@ -54,6 +54,9 @@
         <button class="table-toggle-btn" data-open="shopping" aria-pressed="false">
           <span class="toggle-icon">🛒</span><span>Shopping</span>
         </button>
+        <button class="table-toggle-btn" data-open="recipes" aria-pressed="false" data-owner-only>
+          <span class="toggle-icon">📖</span><span>Recipes</span>
+        </button>
       </div>
     </div>
 
@@ -72,6 +75,7 @@
       <div class="primary-tabs" role="tablist">
         <button class="primary-tab active" data-tab="dinner" role="tab">Dinner Schedule</button>
         <button class="primary-tab" data-tab="shopping" role="tab">Shopping List</button>
+        <button class="primary-tab" data-tab="recipes" role="tab" data-owner-only>Recipe Book</button>
       </div>
 
       <div class="month-nav">
@@ -109,6 +113,18 @@
           <button type="submit">Add</button>
         </form>
       </section>
+      <section class="tab-panel" id="recipesPanel" data-owner-only>
+        <input id="rbSearch" class="rb-search" type="search" placeholder="Search recipes, ingredients, notes…" autocomplete="off" />
+        <div class="shopping-mode rb-views" role="group" aria-label="Show">
+          <button class="mode-btn rb-view active" data-view="all">All</button>
+          <button class="mode-btn rb-view" data-view="tried">Tried</button>
+          <button class="mode-btn rb-view" data-view="new">Want to try</button>
+        </div>
+        <div id="rbChips" class="rb-chips"></div>
+        <div id="rbCount" class="rb-count"></div>
+        <div id="rbList" class="rb-list"><p class="section-copy">Loading recipes…</p></div>
+        <div id="rbSheet" class="rb-sheet" aria-label="Recipe"></div>
+      </section>
     </aside>
 
     <aside class="closet" id="closet" aria-hidden="true" aria-label="My closet">
@@ -132,6 +148,6 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="auth.js?v=2027-01t"></script>
+  <script src="auth.js?v=2027-01u"></script>
 </body>
 </html>
