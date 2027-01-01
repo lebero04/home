@@ -124,3 +124,10 @@ html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .glance tbody th{font-weight:800}
 .glance{min-width:0;table-layout:fixed}.glance th:first-child{width:62px}
 .glance td{overflow-wrap:anywhere}
+/* dinner card: small photo on the left, text on the right */
+.meal-main{display:flex;gap:12px;align-items:flex-start;min-width:0}
+.meal-body{flex:1 1 auto;min-width:0}
+.meal-main .meal-photo{flex:0 0 76px;width:76px;height:76px;aspect-ratio:auto;margin:0;border-radius:12px}
+.meal-main .meal-photo.placeholder span{font-size:18px}
+.meal-main .meal-photo.placeholder small{font-size:8.5px;line-height:1.1;text-align:center;padding:0 4px}
+@media (max-width:420px){.meal-main .meal-photo{flex-basis:62px;width:62px;height:62px}}
