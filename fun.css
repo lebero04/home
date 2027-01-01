@@ -116,5 +116,5 @@ button.cook-bubble{border:0;cursor:pointer;font-family:inherit}button.cook-bubbl
 .glance tbody th{white-space:nowrap;font-weight:800;color:#2b3a44}
 .glance td.empty{color:#a9b8c2}
 .glance td.b{color:#b5541c}.glance td.l{color:#2e6b3a}
-.glance tr.today{background:#fff8e6}
+.glance tr.glance-today{background:#fff8e6}.glance tr.glance-today th{color:#b5541c}
 .glance-note{margin:2px 14px 10px;font-size:11px;color:#7b8d98}

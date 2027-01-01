@@ -188,7 +188,7 @@ function weekGlance(wk){
     const info=mealFor(day);
     const dinner=info.meal||info.note||'—';
     const cell=(v,cls)=>`<td class="${cls}${v?'':' empty'}">${v?escapeHTML(v):'—'}</td>`;
-    return `<tr class="${isToday(day)?'today':''}"><th scope="row">${escapeHTML(dayLabel(day))} ${day}</th>${cell(info.breakfast,'b')}${cell(info.lunch,'l')}${cell(dinner,'d')}</tr>`;
+    return `<tr class="${isToday(day)?'glance-today':''}"><th scope="row">${escapeHTML(dayLabel(day))} ${day}</th>${cell(info.breakfast,'b')}${cell(info.lunch,'l')}${cell(dinner,'d')}</tr>`;
   }).join('');
   det.innerHTML=`<summary>This week at a glance: breakfast, lunch &amp; dinner</summary><div class="glance-wrap"><table class="glance"><thead><tr><th></th><th>Breakfast</th><th>Lunch</th><th>Dinner</th></tr></thead><tbody>${rows}</tbody></table></div><p class="glance-note">— means nothing planned: your usual, or whatever's around.</p>`;
   return det;
