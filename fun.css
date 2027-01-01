@@ -118,3 +118,9 @@ button.cook-bubble{border:0;cursor:pointer;font-family:inherit}button.cook-bubbl
 .glance td.b{color:#b5541c}.glance td.l{color:#2e6b3a}
 .glance tr.glance-today{background:#fff8e6}.glance tr.glance-today th{color:#b5541c}
 .glance-note{margin:2px 14px 10px;font-size:11px;color:#7b8d98}
+html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.week-glance,.glance,.glance *{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.glance td,.glance th{font-size:12.5px !important;font-family:inherit;font-weight:inherit}
+.glance tbody th{font-weight:800}
+.glance{min-width:0;table-layout:fixed}.glance th:first-child{width:62px}
+.glance td{overflow-wrap:anywhere}
