@@ -157,6 +157,7 @@ function renderDinner(){
     box.innerHTML=`<div class="section-kicker">THIS MONTH'S SWEETS</div>`+mo.sweets.map(s=>`<div class="sweet-item"><span class="meal-name">${escapeHTML(s.meal)}</span>${s.link?`<a class="recipe-link" href="${escapeAttr(s.link)}" target="_blank" rel="noopener">Recipe: ${escapeHTML(s.source||'link')} ↗</a>`:s.source?`<div class="recipe-src">Recipe: ${escapeHTML(s.source)}</div>`:''}</div>`).join('');
     wrap.appendChild(box);
   }
+  wrap.appendChild(weekGlance(wk));
   if(wk.theme){ const t=document.createElement('p'); t.className='week-theme'; t.innerHTML=`<span class="week-theme-label">${escapeHTML(wk.label)} theme</span>${escapeHTML(wk.theme)}`; wrap.appendChild(t); }
   wk.days.forEach(day=>{
     const info=mealFor(day);
@@ -171,7 +172,7 @@ function renderDinner(){
     const cooking = info.meal && info.tag!=='left' && !info.noshop;
     const photo = cooking ? `<div class="meal-photo${info.photo?'':' placeholder'}" ${info.photo?`data-photo="${escapeAttr(info.photo)}"`:''} aria-hidden="true">${info.photo?'':'<span>🍽</span><small>Your photo here</small>'}</div>` : '';
     card.innerHTML=`<div class="date-chip"><span class="dow">${dayLabel(day).toUpperCase()}</span><span class="num">${day}</span>${cookBubble(info,day)}</div>
-      <div>${photo}<div class="meal-name">${escapeHTML(display)}</div>${note?`<div class="meal-note">${escapeHTML(note)}</div>`:''}${info.link?`<a class="recipe-link" href="${escapeAttr(info.link)}" target="_blank" rel="noopener">Recipe: ${escapeHTML(info.source||'link')} ↗</a>`:info.source?`<div class="recipe-src">Recipe: ${escapeHTML(info.source)}</div>`:''}${info.breakfast?`<div class="meal-extra">Breakfast: ${escapeHTML(info.breakfast)}</div>`:''}${info.lunch?`<div class="meal-extra">Lunch: ${escapeHTML(info.lunch)}</div>`:''}${(current().dayIngr&&current().dayIngr[day]&&current().dayIngr[day].length)?`<details class="cook-plan ingr-list"><summary>Ingredients (${current().dayIngr[day].length})</summary><ul>${current().dayIngr[day].map(ingrLine).join('')}</ul></details>`:''}${info.steps?`<details class="cook-plan"><summary>Cooking plan</summary><ol>${info.steps.map(s=>`<li>${escapeHTML(s)}</li>`).join('')}</ol></details>`:''}${tags.length?`<div class="meal-tags">${tags.join('')}</div>`:''}</div>
+      <div>${photo}<div class="meal-name">${escapeHTML(display)}</div>${note?`<div class="meal-note">${escapeHTML(note)}</div>`:''}${info.link?`<a class="recipe-link" href="${escapeAttr(info.link)}" target="_blank" rel="noopener">Recipe: ${escapeHTML(info.source||'link')} ↗</a>`:info.source?`<div class="recipe-src">Recipe: ${escapeHTML(info.source)}</div>`:''}${info.portions?`<div class="portions">🍽 ${escapeHTML(info.portions.plan)}${info.portions.scaled?`<span>${escapeHTML(info.portions.scaled)}</span>`:''}</div>`:''}${info.breakfast?`<div class="meal-extra">Breakfast: ${escapeHTML(info.breakfast)}</div>`:''}${info.lunch?`<div class="meal-extra">Lunch: ${escapeHTML(info.lunch)}</div>`:''}${(current().dayIngr&&current().dayIngr[day]&&current().dayIngr[day].length)?`<details class="cook-plan ingr-list"><summary>Ingredients (${current().dayIngr[day].length})</summary><ul>${current().dayIngr[day].map(ingrLine).join('')}</ul></details>`:''}${info.steps?`<details class="cook-plan"><summary>Cooking plan</summary><ol>${info.steps.map(s=>`<li>${escapeHTML(s)}</li>`).join('')}</ol></details>`:''}${tags.length?`<div class="meal-tags">${tags.join('')}</div>`:''}</div>
       <button class="edit-btn" aria-label="Edit dinner for ${monthName()} ${day}">✎</button>`;
     card.querySelector('.edit-btn').addEventListener('click',()=>editDinner(card,day,display));
     const ph=card.querySelector('.meal-photo[data-photo]');
@@ -180,6 +181,17 @@ function renderDinner(){
   });
   wrap.appendChild(nextMonthButton());
   renderMonth(monthWrap);
+}
+function weekGlance(wk){
+  const det=document.createElement('details'); det.className='week-glance'; det.open=true;
+  const rows=wk.days.map(day=>{
+    const info=mealFor(day);
+    const dinner=info.meal||info.note||'—';
+    const cell=(v,cls)=>`<td class="${cls}${v?'':' empty'}">${v?escapeHTML(v):'—'}</td>`;
+    return `<tr class="${isToday(day)?'today':''}"><th scope="row">${escapeHTML(dayLabel(day))} ${day}</th>${cell(info.breakfast,'b')}${cell(info.lunch,'l')}${cell(dinner,'d')}</tr>`;
+  }).join('');
+  det.innerHTML=`<summary>This week at a glance: breakfast, lunch &amp; dinner</summary><div class="glance-wrap"><table class="glance"><thead><tr><th></th><th>Breakfast</th><th>Lunch</th><th>Dinner</th></tr></thead><tbody>${rows}</tbody></table></div><p class="glance-note">— means nothing planned: your usual, or whatever's around.</p>`;
+  return det;
 }
 function nextMonthButton(){
   const frag=document.createElement('div'); frag.className='next-month-wrap';
