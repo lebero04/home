@@ -292,7 +292,7 @@ function renderWeekly(wrap){
 
 // Monthly vs weekly: shelf-stable things are bought once at the start of the month; fresh things each week.
 const MONTH_DAIRY=/^(salted )?butter$|parmesan|mayonnaise|dressing/i;
-const MONTH_PRODUCE=/^garlic$|yellow onion|^shallot|frozen/i;
+const MONTH_PRODUCE=/^garlic$|frozen/i; // onions and shallots stay on the weekly list so you can check what's left
 function lastsMonth(it){
   if(it.cat==='Pantry') return true;
   if(it.cat==='Dairy & Refrigerated') return MONTH_DAIRY.test(it.name);
@@ -314,7 +314,7 @@ function ingrLine(x){
   const sw=x.alt&&(x.alt.chosen||swapFor(x.i));
   const base=`<b>${escapeHTML(String(x.q||''))}</b> ${escapeHTML(x.i||'')}`;
   if(!x.alt) return `<li>${base}</li>`;
-  if(sw) return `<li class="has-swap swapped">${base} <span class="swap-note">(replacing: ${x.alt.skip?'skipping it':'using '+escapeHTML(altText(x.alt))})</span></li>`;
+  if(sw) return `<li class="has-swap swapped">${base} <span class="swap-note">(${x.alt.skip?(x.alt.note?(/^use /i.test(x.alt.note)?escapeHTML(x.alt.note):'skipping: '+escapeHTML(x.alt.note)):'skipping it'):'replacing: using '+escapeHTML(altText(x.alt))})</span></li>`;
   return `<li class="has-swap">${base} <span class="swap-note">(${x.alt.skip?escapeHTML(altText(x.alt)):'use '+escapeHTML(altText(x.alt))+' as replacement if needed'})</span></li>`;
 }
 async function toggleSwap(name,alt,days,on){
