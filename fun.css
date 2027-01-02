@@ -179,3 +179,7 @@ html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .primary-tab{white-space:nowrap;flex:0 0 auto}
 @media (max-width:480px){.primary-tabs{gap:5px}.primary-tab{padding:8px 10px;font-size:13px}}
 .rb-sheet .cook-plan ol{list-style:decimal;padding-left:22px}.rb-sheet .cook-plan ol li{padding-left:2px}
+
+.rb-gallery{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 12px}
+.rb-gthumb{width:64px;height:64px;border-radius:12px;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.12);background:#f3e6f6 center/cover no-repeat;cursor:pointer;padding:0}
+.rb-ghint{font-size:11px;color:#8a7b6a}

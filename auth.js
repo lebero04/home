@@ -70,7 +70,7 @@ async function start(){
     c.src = 'closet.js?v=1';
     document.body.appendChild(c);
     const rs = document.createElement('script');
-    rs.src = 'recipes.js?v=1';
+    rs.src = 'recipes.js?v=2';
     s.addEventListener('load', () => document.body.appendChild(rs));
   }
 }

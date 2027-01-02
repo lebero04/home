@@ -123,7 +123,8 @@
       <div class="rb-sheet-inner">
         <button class="close-btn rb-close" aria-label="Back to recipes">×</button>
         <div class="rb-hero" ${r.photo ? `data-rphoto="${esc(r.photo)}"` : ''}><span>${emojiOf(r)}</span>
-          <label class="rb-photo-btn">${r.photo ? '📷 Change photo' : '📷 Add your photo'}<input type="file" accept="image/*" id="rbPhotoIn" hidden></label></div>
+          <label class="rb-photo-btn">${r.photo ? '📷 Add another photo' : '📷 Add your photo'}<input type="file" accept="image/*" id="rbPhotoIn" hidden></label></div>
+        ${(r.gallery || []).length ? `<div class="rb-gallery">${r.gallery.map((p, i) => `<button class="rb-gthumb" data-gidx="${i}" data-rphoto="${esc(p)}" aria-label="Show this photo first"></button>`).join('')}<span class="rb-ghint">Tap a photo to make it the main one</span></div>` : ''}
         <h2 class="rb-h">${esc(r.title)}</h2>
         ${sourceLine(r)}
         <div class="rb-meta">${r.serves ? `Serves ${r.serves}` : ''}${catsOf(r).map(c => `<span class="rb-badge cat">${c[1]} ${esc(c[0])}</span>`).join('')}</div>
@@ -194,7 +195,9 @@
       const path = `recipes/${id}-${Date.now()}.jpg`;
       const { error } = await sb.storage.from('meal-photos').upload(path, blob, { contentType: 'image/jpeg' });
       if (error) throw error;
-      if (await save(id, { photo: path })) { openRecipe(id); draw(); }
+      const r = rb.list.find(x => x.id === id);
+      const patch = r.photo ? { gallery: [...(r.gallery || []), path] } : { photo: path };
+      if (await save(id, patch)) { openRecipe(id); draw(); }
     } catch (e) { alert('Photo didn’t upload: ' + e.message); if (btn) btn.firstChild.textContent = '📷 Add your photo'; }
   }
 
@@ -227,6 +230,8 @@
     if (st) { const n = +st.dataset.star, cur = rb.list.find(x => x.id === id).rating; save(id, { rating: cur === n ? null : n }).then(ok => { if (ok) { openRecipe(id); draw(); } }); return; }
     const yn = t.closest('.rb-yn');
     if (yn) { const val = yn.dataset.again === 'true', cur = rb.list.find(x => x.id === id).make_again; save(id, { make_again: cur === val ? null : val }).then(ok => { if (ok) { openRecipe(id); draw(); } }); return; }
+    const gt = t.closest('.rb-gthumb');
+    if (gt) { const r = rb.list.find(x => x.id === id), g = [...(r.gallery || [])], i = +gt.dataset.gidx, pick = g[i]; g[i] = r.photo; save(id, { photo: pick, gallery: g }).then(ok => { if (ok) { openRecipe(id); draw(); } }); return; }
     if (t.id === 'rbSaveTweaks') { const v = document.getElementById('rbTweaks').value.trim(); save(id, { tweaks: v || null }).then(ok => { if (ok) document.getElementById('rbSaved').textContent = 'Saved ✓'; }); return; }
     if (t.id === 'rbAdd') { addToMenu(id, false); return; }
     if (t.id === 'rbReplace') { addToMenu(id, true); return; }
