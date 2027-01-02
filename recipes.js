@@ -1,30 +1,29 @@
-// Recipe book (owner only). Recipes live in Supabase; cooked history comes from the menus.
+// Recipe book (owner only): the dishes we've actually made. Recipes live in Supabase; cooked dates come from the menus.
 (function(){
   const sb = window.sb;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const rb = { list: [], q: '', view: 'all', chip: '', open: null, urls: {}, loaded: false };
+  const rb = { list: [], q: '', chip: '', open: null, urls: {}, loaded: false };
   const today = new Date(); today.setHours(0,0,0,0);
 
   const CATS = [
-    ['Chicken', '🍗', r => /chicken|wings/i.test(r.title)],
-    ['Beef', '🥩', r => /beef|chuck|steak|burger/i.test(r.title)],
-    ['Pork', '🐖', r => /pork|carnitas|sausage/i.test(r.title) || r.tags?.includes('pork')],
-    ['Seafood', '🦐', r => /shrimp|fish|salmon|cod|tuna/i.test(r.title)],
-    ['Pasta & noodles', '🍝', r => /pasta|ziti|orzo|pappardelle|noodle|gnocchi|mac/i.test(r.title)],
-    ['Soups & chili', '🍲', r => /soup|zuppa|chili|stew/i.test(r.title)],
-    ['Tacos & Tex-Mex', '🌮', r => /taco|enchilada|tortilla|taquito|quesadilla/i.test(r.title)],
-    ['Cozy', '🧣', r => r.tags?.includes('cozy') || /braised|roast|sauerkraut|soup|chili/i.test(r.title)],
-    ['Breakfast', '🍳', r => r.tags?.includes('breakfast')],
-    ['Sides', '🥔', r => r.tags?.includes('side')],
-    ['Party food', '🎬', r => r.tags?.includes('oscars')],
-    ['Drinks', '🍹', r => r.tags?.includes('drink')],
-    ['Sweets', '🍪', r => r.tags?.includes('sweets')]
+    ['Chicken', r => /chicken|wings/i.test(r.title)],
+    ['Beef', r => /beef|chuck|steak|burger/i.test(r.title)],
+    ['Pork', r => /pork|carnitas|sausage/i.test(r.title) || r.tags?.includes('pork')],
+    ['Seafood', r => /shrimp|fish|salmon|cod|tuna/i.test(r.title)],
+    ['Pasta', r => /pasta|ziti|orzo|pappardelle|noodle|gnocchi|mac/i.test(r.title)],
+    ['Soups', r => /soup|zuppa|chili|stew/i.test(r.title)],
+    ['Tex-Mex', r => /taco|enchilada|tortilla|taquito|quesadilla/i.test(r.title)],
+    ['Comfort', r => r.tags?.includes('cozy') || /braised|roast|sauerkraut|soup|chili/i.test(r.title)],
+    ['Breakfast', r => r.tags?.includes('breakfast')],
+    ['Sides', r => r.tags?.includes('side')],
+    ['Entertaining', r => r.tags?.includes('oscars')],
+    ['Drinks', r => r.tags?.includes('drink')],
+    ['Sweets', r => r.tags?.includes('sweets')]
   ];
-  const catsOf = r => CATS.filter(c => c[2](r));
-  const emojiOf = r => (catsOf(r)[0] || ['', '🍽'])[1];
-  const COOK = {owen:'Owen', abbie:'Abbie', both:'Both of you', out:'Ate out', left:'Leftovers'};
+  const catsOf = r => CATS.filter(c => c[1](r)).map(c => c[0]);
+  const COOK = {owen:'Owen cooked', abbie:'Abbie cooked', both:'Cooked together', left:'Leftovers'};
 
-  // Every date a recipe shows up on a menu. Leftover nights don't count as a new cook.
+  // Every date a recipe shows up on a menu. Leftover nights don't count as a new cook; tonight counts.
   function history(id){
     const past = [], next = [];
     (window.SITE_MONTHS || []).forEach(m => Object.entries(m.meals || {}).forEach(([d, v]) => {
@@ -37,8 +36,9 @@
     past.sort((a, b) => b.date - a.date); next.sort((a, b) => a.date - b.date);
     return { past, next };
   }
-  const isTried = r => !!r.rating || r.make_again != null || history(r.id).past.length > 0;
+  const made = r => r.rating != null || r.make_again != null || history(r.id).past.length > 0;
   const fmt = d => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const fmtLong = d => d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
   async function load(){
     const { data, error } = await sb.from('recipes').select('*').order('title');
@@ -48,6 +48,7 @@
   }
   async function photoUrl(path){
     if (!path) return null;
+    if (/^data:|^https?:/.test(path)) return path;
     if (rb.urls[path]) return rb.urls[path];
     const { data } = await sb.storage.from('meal-photos').createSignedUrl(path, 3600);
     return (rb.urls[path] = data && data.signedUrl);
@@ -58,58 +59,58 @@
       if (u) { el.style.backgroundImage = `url("${u}")`; el.classList.add('has-photo'); }
     });
   }
-  function stars(n){ return n ? '★'.repeat(n) + '☆'.repeat(5 - n) : ''; }
+  // Stars that can show halves: each star is filled 0, 50 or 100%.
+  function starsHTML(n, cls){
+    let h = `<span class="ms-stars ${cls || ''}" aria-label="${n ? n + ' stars' : 'Not rated'}">`;
+    for (let i = 1; i <= 5; i++) { const f = n >= i ? 100 : n >= i - 0.5 ? 50 : 0; h += `<span class="ms-star"><span class="ms-star-fill" style="width:${f}%">★</span>★</span>`; }
+    return h + '</span>';
+  }
 
   function draw(){
-    const panel = document.getElementById('recipesPanel');
-    if (!panel) return;
+    if (!document.getElementById('recipesPanel')) return;
     if (!rb.loaded) { load(); return; }
-    const chips = CATS.filter(c => rb.list.some(c[2]));
-    document.getElementById('rbChips').innerHTML =
-      `<button class="rb-chip${rb.chip ? '' : ' on'}" data-chip="">All</button>` +
-      chips.map(c => `<button class="rb-chip${rb.chip === c[0] ? ' on' : ''}" data-chip="${esc(c[0])}">${c[1]} ${esc(c[0])}</button>`).join('');
-    document.querySelectorAll('.rb-view').forEach(b => b.classList.toggle('active', b.dataset.view === rb.view));
+    const book = rb.list.filter(made);
+    const present = CATS.filter(c => book.some(c[1])).map(c => c[0]);
+    if (rb.chip && !present.includes(rb.chip)) rb.chip = '';
+    document.getElementById('rbChips').innerHTML = present.length > 1
+      ? `<button class="ms-chip${rb.chip ? '' : ' on'}" data-chip="">Everything</button>` + present.map(c => `<button class="ms-chip${rb.chip === c ? ' on' : ''}" data-chip="${esc(c)}">${esc(c)}</button>`).join('')
+      : '';
     const q = rb.q.trim().toLowerCase();
-    const rows = rb.list.filter(r => {
-      if (rb.view === 'tried' && !isTried(r)) return false;
-      if (rb.view === 'new' && isTried(r)) return false;
-      if (rb.chip && !catsOf(r).some(c => c[0] === rb.chip)) return false;
-      if (q && !(`${r.title} ${r.source || ''} ${(r.ingredients || []).map(x => x.i).join(' ')} ${r.tweaks || ''}`).toLowerCase().includes(q)) return false;
-      return true;
-    }).sort((a, b) => (b.make_again === true) - (a.make_again === true) || (b.rating || 0) - (a.rating || 0) || a.title.localeCompare(b.title));
-    const tried = rb.list.filter(isTried).length;
-    document.getElementById('rbCount').textContent = `${rows.length} of ${rb.list.length} recipes · ${tried} tried`;
-    document.getElementById('rbList').innerHTML = rows.length ? rows.map(card).join('') : '<p class="empty-note">No recipes match. Try another filter.</p>';
-    paintPhotos(document.getElementById('rbList'));
+    const rows = book.filter(r => (!rb.chip || catsOf(r).includes(rb.chip)) &&
+      (!q || `${r.title} ${r.source || ''} ${(r.ingredients || []).map(x => x.i).join(' ')} ${r.tweaks || ''}`.toLowerCase().includes(q)))
+      .sort((a, b) => (b.make_again === true) - (a.make_again === true) || (b.rating || 0) - (a.rating || 0) || a.title.localeCompare(b.title));
+    document.getElementById('rbCount').textContent = book.length === 1 ? 'One recipe, made at home' : `${book.length} recipes, made at home`;
+    const list = document.getElementById('rbList');
+    list.innerHTML = rows.length ? rows.map(card).join('')
+      : book.length ? '<p class="ms-empty">Nothing matches that search.</p>'
+      : '<p class="ms-empty">Your recipe book fills in as you cook. A dish lands here the night you make it.</p>';
+    paintPhotos(list);
   }
   function card(r){
-    const h = history(r.id), tried = isTried(r);
-    const badges = [
-      r.make_again === true ? '<span class="rb-badge keep">♥ Keeper</span>' : '',
-      r.make_again === false ? '<span class="rb-badge skip">Not again</span>' : '',
-      tried ? '' : '<span class="rb-badge new">Want to try</span>',
-      h.next[0] ? `<span class="rb-badge soon">On menu ${esc(h.next[0].date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}</span>` : ''
-    ].join('');
-    return `<button class="rb-card" data-rid="${esc(r.id)}">
-      <span class="rb-thumb" ${r.photo ? `data-rphoto="${esc(r.photo)}"` : ''}><span>${emojiOf(r)}</span></span>
-      <span class="rb-info"><span class="rb-title">${esc(r.title)}</span>
-        <span class="rb-src">${esc(r.source || 'Our recipe')}</span>
-        ${r.rating ? `<span class="rb-stars">${stars(r.rating)}</span>` : ''}
-        <span class="rb-badges">${badges}</span></span></button>`;
+    const h = history(r.id);
+    const last = h.past[0];
+    return `<button class="ms-card" data-rid="${esc(r.id)}">
+      <span class="ms-card-photo" ${r.photo ? `data-rphoto="${esc(r.photo)}"` : ''}><span class="ms-card-ph">✻</span></span>
+      <span class="ms-card-body">
+        <span class="ms-card-kicker">${esc(catsOf(r)[0] || 'Dinner')}${r.make_again === true ? ' · A keeper' : ''}</span>
+        <span class="ms-card-title">${esc(r.title)}</span>
+        ${r.rating ? starsHTML(Number(r.rating), 'small') : ''}
+        <span class="ms-card-meta">${last ? `Last made ${esc(last.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}` : ''}${h.past.length > 1 ? ` · ${h.past.length} times` : ''}</span>
+      </span></button>`;
   }
 
   function sourceLine(r){
     const page = r.page || ((r.source || '').match(/p\. ?(\d+)/) || [])[1];
-    if (r.link) return `<a class="recipe-link" href="${esc(r.link)}" target="_blank" rel="noopener">Recipe: ${esc(r.source || 'link')} ↗</a>`;
-    if (r.source) return `<div class="recipe-src">📖 ${esc(r.source)}${page && !/p\./.test(r.source) ? `, p. ${page}` : ''}</div>`;
-    return '';
+    if (r.link) return `<a class="ms-source" href="${esc(r.link)}" target="_blank" rel="noopener">Adapted from ${esc(r.source || 'the original')} ↗</a>`;
+    if (r.source) return `<div class="ms-source">From ${esc(r.source)}${page && !/p\./.test(r.source) ? `, page ${page}` : ''}</div>`;
+    return '<div class="ms-source">A house recipe</div>';
   }
   function ingr(x){
     const a = x.alt, chosen = a && a.chosen;
     let note = '';
-    if (a) note = chosen ? (a.skip ? `(skipping${a.note ? ': ' + esc(a.note) : ''})` : `(using ${esc(a.q ? a.q + ' ' : '')}${esc(a.i.toLowerCase())}${a.note ? ', ' + esc(a.note) : ''})`)
-                         : (a.skip ? `(${esc(a.note || 'optional')}, can skip)` : `(or ${esc(a.i.toLowerCase())})`);
-    return `<li><b>${esc(x.q)}</b> ${esc(x.i)} ${note ? `<span class="swap-note">${note}</span>` : ''}</li>`;
+    if (a) note = chosen ? (a.skip ? `skipping${a.note ? ', ' + esc(a.note) : ''}` : `using ${esc(a.q ? a.q + ' ' : '')}${esc(a.i.toLowerCase())}${a.note ? ', ' + esc(a.note) : ''}`)
+                         : (a.skip ? esc(a.note || 'optional') : `or ${esc(a.i.toLowerCase())}`);
+    return `<li${a && a.skip && !chosen ? ' class="opt"' : ''}><span class="ms-q">${esc(x.q)}</span><span>${esc(x.i)}${note ? ` <em>(${note})</em>` : ''}</span></li>`;
   }
 
   function openRecipe(id){
@@ -118,47 +119,53 @@
     rb.open = id;
     const h = history(id);
     const page = r.page || ((r.source || '').match(/p\. ?(\d+)/) || [])[1];
+    const rating = Number(r.rating || 0);
     const sheet = document.getElementById('rbSheet');
     sheet.innerHTML = `
-      <div class="rb-sheet-inner">
-        <button class="close-btn rb-close" aria-label="Back to recipes">×</button>
-        <div class="rb-hero" ${r.photo ? `data-rphoto="${esc(r.photo)}"` : ''}><span>${emojiOf(r)}</span>
-          <label class="rb-photo-btn">${r.photo ? '📷 Add another photo' : '📷 Add your photo'}<input type="file" accept="image/*" id="rbPhotoIn" hidden></label></div>
-        ${(r.gallery || []).length ? `<div class="rb-gallery">${r.gallery.map((p, i) => `<button class="rb-gthumb" data-gidx="${i}" data-rphoto="${esc(p)}" aria-label="Show this photo first"></button>`).join('')}<span class="rb-ghint">Tap a photo to make it the main one</span></div>` : ''}
-        <h2 class="rb-h">${esc(r.title)}</h2>
+      <div class="ms-page">
+        <button class="ms-back" aria-label="Back to the recipe book">← Recipe book</button>
+        <div class="ms-hero" ${r.photo ? `data-rphoto="${esc(r.photo)}"` : ''}><span class="ms-card-ph">✻</span>
+          <label class="ms-photo-btn">${r.photo ? 'Add a photo' : 'Add your photo'}<input type="file" accept="image/*" id="rbPhotoIn" hidden></label></div>
+        ${(r.gallery || []).length ? `<div class="ms-gallery">${r.gallery.map((p, i) => `<button class="ms-gthumb" data-gidx="${i}" data-rphoto="${esc(p)}" aria-label="Make this the main photo"></button>`).join('')}<span class="ms-ghint">Tap to feature</span></div>` : ''}
+        <div class="ms-kicker">${esc(catsOf(r).join(' · ') || 'Dinner')}</div>
+        <h2 class="ms-title">${esc(r.title)}</h2>
         ${sourceLine(r)}
-        <div class="rb-meta">${r.serves ? `Serves ${r.serves}` : ''}${catsOf(r).map(c => `<span class="rb-badge cat">${c[1]} ${esc(c[0])}</span>`).join('')}</div>
+        <div class="ms-rule"><span>✻</span></div>
+        <div class="ms-facts">${r.serves ? `<div><b>Serves</b>${r.serves}</div>` : ''}<div><b>Made</b>${h.past.length ? h.past.length + (h.past.length === 1 ? ' time' : ' times') : 'Not yet'}</div><div><b>Rating</b>${rating ? rating + ' / 5' : '—'}</div></div>
 
-        <section class="rb-box rb-rate">
-          <div class="rb-label">How was it?</div>
-          <div class="rb-star-row" role="group" aria-label="Rating">${[1,2,3,4,5].map(n => `<button class="rb-star${(r.rating || 0) >= n ? ' on' : ''}" data-star="${n}" aria-label="${n} stars">★</button>`).join('')}</div>
-          <div class="rb-again" role="group" aria-label="Make again?"><span>Make again?</span>
-            <button class="rb-yn${r.make_again === true ? ' on yes' : ''}" data-again="true">Yes ♥</button>
-            <button class="rb-yn${r.make_again === false ? ' on no' : ''}" data-again="false">No</button></div>
+        <section class="ms-sec">
+          <h3>Our verdict</h3>
+          <div class="ms-rate" role="group" aria-label="Rating, in half stars">${[1,2,3,4,5].map(n => {
+            const f = rating >= n ? 100 : rating >= n - 0.5 ? 50 : 0;
+            return `<span class="ms-star big"><span class="ms-star-fill" style="width:${f}%">★</span>★<button class="ms-half l" data-star="${n - 0.5}" aria-label="${n - 0.5} stars"></button><button class="ms-half r" data-star="${n}" aria-label="${n} stars"></button></span>`; }).join('')}
+            <span class="ms-rate-val">${rating ? rating : 'Tap to rate'}</span></div>
+          <div class="ms-again"><span>Make it again?</span>
+            <button class="ms-yn${r.make_again === true ? ' on' : ''}" data-again="true">Yes</button>
+            <button class="ms-yn${r.make_again === false ? ' on' : ''}" data-again="false">No</button></div>
         </section>
 
-        <section class="rb-box">
-          <div class="rb-label">Our tweaks &amp; notes</div>
-          <textarea id="rbTweaks" rows="4" placeholder="What you changed, what to do differently next time…">${esc(r.tweaks || '')}</textarea>
-          <div class="rb-save-row"><span id="rbSaved" class="rb-saved"></span><button class="rb-btn" id="rbSaveTweaks">Save notes</button></div>
-          ${r.notes ? `<p class="rb-orig-note">Recipe note: ${esc(r.notes)}</p>` : ''}
+        <section class="ms-sec">
+          <h3>Notes from our kitchen</h3>
+          <textarea id="rbTweaks" rows="4" placeholder="What you changed, and what to do next time…">${esc(r.tweaks || '')}</textarea>
+          <div class="ms-save-row"><span id="rbSaved" class="ms-saved"></span><button class="ms-btn" id="rbSaveTweaks">Save notes</button></div>
+          ${r.notes ? `<p class="ms-fine">${esc(r.notes)}</p>` : ''}
         </section>
 
-        ${(r.ingredients || []).length ? `<details class="rb-box cook-plan ingr-list" open><summary>Ingredients (${r.ingredients.length})</summary><ul>${r.ingredients.map(ingr).join('')}</ul></details>` : ''}
-        <details class="rb-box cook-plan"${r.steps ? ' open' : ''}><summary>Steps</summary>
-          ${r.steps ? `<ol>${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : `<p class="section-copy">${page ? `Follow the cookbook, page ${page}.` : r.link ? 'Follow the steps at the recipe link above.' : 'Follow the recipe source above.'}</p>`}
-        </details>
-
-        <section class="rb-box">
-          <div class="rb-label">Cooked</div>
-          ${h.past.length ? `<ul class="rb-hist">${h.past.map(x => `<li><b>${fmt(x.date)}</b> ${x.when === 'Breakfast' ? '· breakfast' : ''}${x.cook && COOK[x.cook] ? ` · ${COOK[x.cook]}` : ''}</li>`).join('')}</ul>` : '<p class="section-copy">Not cooked yet.</p>'}
-          ${h.next.length ? `<div class="rb-label rb-sub">Coming up</div><ul class="rb-hist soon">${h.next.map(x => `<li><b>${fmt(x.date)}</b>${x.when === 'Breakfast' ? ' · breakfast' : ''}</li>`).join('')}</ul>` : ''}
+        ${(r.ingredients || []).length ? `<section class="ms-sec"><h3>Ingredients</h3><ul class="ms-ingr">${r.ingredients.map(ingr).join('')}</ul></section>` : ''}
+        <section class="ms-sec"><h3>Method</h3>
+          ${r.steps ? `<ol class="ms-steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : `<p class="ms-fine">${page ? `Follow the cookbook, page ${page}.` : r.link ? 'Follow the method at the link above.' : 'Follow the original recipe.'}</p>`}
         </section>
 
-        <section class="rb-box rb-add">
-          <div class="rb-label">Put it on a menu night</div>
-          <div class="rb-add-row"><input type="date" id="rbDate" min="${today.toISOString().slice(0,10)}"><button class="rb-btn" id="rbAdd">Add to menu</button></div>
-          <div id="rbAddMsg" class="rb-add-msg"></div>
+        <section class="ms-sec">
+          <h3>From the kitchen log</h3>
+          ${h.past.length ? `<ul class="ms-log">${h.past.map(x => `<li><b>${fmtLong(x.date)}</b>${x.when === 'Breakfast' ? ' · breakfast' : ''}${x.cook && COOK[x.cook] ? ` · ${COOK[x.cook]}` : ''}</li>`).join('')}</ul>` : '<p class="ms-fine">Not made yet.</p>'}
+          ${h.next.length ? `<p class="ms-fine">Next on the menu: ${h.next.map(x => esc(fmt(x.date))).join(', ')}</p>` : ''}
+        </section>
+
+        <section class="ms-sec">
+          <h3>Make it again</h3>
+          <div class="ms-add-row"><input type="date" id="rbDate" min="${today.toISOString().slice(0,10)}"><button class="ms-btn" id="rbAdd">Add to the menu</button></div>
+          <div id="rbAddMsg" class="ms-fine"></div>
         </section>
       </div>`;
     sheet.classList.add('open');
@@ -172,8 +179,6 @@
     Object.assign(rb.list.find(x => x.id === id), patch);
     return true;
   }
-
-  // Phone photos are huge: shrink to 1600px JPEG before uploading.
   function shrink(file){
     return new Promise((res, rej) => {
       const img = new Image(), url = URL.createObjectURL(file);
@@ -189,7 +194,7 @@
     });
   }
   async function uploadPhoto(id, file){
-    const btn = document.querySelector('.rb-photo-btn'); if (btn) btn.firstChild.textContent = 'Uploading…';
+    const btn = document.querySelector('.ms-photo-btn'); if (btn) btn.firstChild.textContent = 'Uploading…';
     try {
       const blob = await shrink(file);
       const path = `recipes/${id}-${Date.now()}.jpg`;
@@ -198,41 +203,36 @@
       const r = rb.list.find(x => x.id === id);
       const patch = r.photo ? { gallery: [...(r.gallery || []), path] } : { photo: path };
       if (await save(id, patch)) { openRecipe(id); draw(); }
-    } catch (e) { alert('Photo didn’t upload: ' + e.message); if (btn) btn.firstChild.textContent = '📷 Add your photo'; }
+    } catch (e) { alert('Photo didn’t upload: ' + e.message); if (btn) btn.firstChild.textContent = 'Add your photo'; }
   }
-
   async function addToMenu(id, replace){
     const v = document.getElementById('rbDate').value, msg = document.getElementById('rbAddMsg');
     if (!v) { msg.textContent = 'Pick a date first.'; return; }
     msg.textContent = 'Adding…';
     const { data, error } = await sb.rpc('add_recipe_to_menu', { p_recipe: id, p_date: v, p_replace: !!replace });
     if (error) { msg.textContent = error.message.replace(/^.*?: /, ''); return; }
-    if (String(data).startsWith('taken:')) {
-      msg.innerHTML = `${esc(fmt(new Date(v + 'T12:00')))} already has <b>${esc(data.slice(6))}</b>. <button class="rb-btn small" id="rbReplace">Replace it</button>`;
-      return;
-    }
-    // Pull the menus again so the dinner list, shopping list and history all pick it up.
+    const d = new Date(v + 'T12:00');
+    if (String(data).startsWith('taken:')) { msg.innerHTML = `${esc(fmt(d))} already has <b>${esc(data.slice(6))}</b>. <button class="ms-btn small" id="rbReplace">Replace it</button>`; return; }
     const fresh = await sb.from('site_months').select('data').order('id');
     if (!fresh.error && fresh.data) window.SITE_MONTHS.splice(0, window.SITE_MONTHS.length, ...fresh.data.map(r => r.data));
-    msg.innerHTML = `Added to ${esc(fmt(new Date(v + 'T12:00')))}. Its ingredients are on that week's shopping list.`;
-    openRecipe(id); document.getElementById('rbAddMsg').innerHTML = msg.innerHTML;
+    openRecipe(id);
+    document.getElementById('rbAddMsg').textContent = `Added to ${fmt(d)}. Its ingredients are on that week's shopping list.`;
     draw();
   }
 
   document.addEventListener('click', e => {
     const t = e.target;
-    const c = t.closest('.rb-card'); if (c) { openRecipe(c.dataset.rid); return; }
-    const chip = t.closest('.rb-chip'); if (chip) { rb.chip = chip.dataset.chip; draw(); return; }
-    const vw = t.closest('.rb-view'); if (vw) { rb.view = vw.dataset.view; draw(); return; }
-    if (t.closest('.rb-close')) { document.getElementById('rbSheet').classList.remove('open'); rb.open = null; return; }
+    const c = t.closest('.ms-card'); if (c) { openRecipe(c.dataset.rid); return; }
+    const chip = t.closest('.ms-chip'); if (chip) { rb.chip = chip.dataset.chip; draw(); return; }
+    if (t.closest('.ms-back')) { document.getElementById('rbSheet').classList.remove('open'); rb.open = null; return; }
     const id = rb.open; if (!id) return;
-    const st = t.closest('.rb-star');
-    if (st) { const n = +st.dataset.star, cur = rb.list.find(x => x.id === id).rating; save(id, { rating: cur === n ? null : n }).then(ok => { if (ok) { openRecipe(id); draw(); } }); return; }
-    const yn = t.closest('.rb-yn');
+    const half = t.closest('.ms-half');
+    if (half) { const n = Number(half.dataset.star), cur = Number(rb.list.find(x => x.id === id).rating || 0); save(id, { rating: cur === n ? null : n }).then(ok => { if (ok) { openRecipe(id); draw(); } }); return; }
+    const yn = t.closest('.ms-yn');
     if (yn) { const val = yn.dataset.again === 'true', cur = rb.list.find(x => x.id === id).make_again; save(id, { make_again: cur === val ? null : val }).then(ok => { if (ok) { openRecipe(id); draw(); } }); return; }
-    const gt = t.closest('.rb-gthumb');
+    const gt = t.closest('.ms-gthumb');
     if (gt) { const r = rb.list.find(x => x.id === id), g = [...(r.gallery || [])], i = +gt.dataset.gidx, pick = g[i]; g[i] = r.photo; save(id, { photo: pick, gallery: g }).then(ok => { if (ok) { openRecipe(id); draw(); } }); return; }
-    if (t.id === 'rbSaveTweaks') { const v = document.getElementById('rbTweaks').value.trim(); save(id, { tweaks: v || null }).then(ok => { if (ok) document.getElementById('rbSaved').textContent = 'Saved ✓'; }); return; }
+    if (t.id === 'rbSaveTweaks') { const v = document.getElementById('rbTweaks').value.trim(); save(id, { tweaks: v || null }).then(ok => { if (ok) document.getElementById('rbSaved').textContent = 'Saved'; }); return; }
     if (t.id === 'rbAdd') { addToMenu(id, false); return; }
     if (t.id === 'rbReplace') { addToMenu(id, true); return; }
   });

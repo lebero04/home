@@ -112,8 +112,9 @@ function setTab(tab){
   document.getElementById('dinnerPanel').classList.toggle('active',tab==='dinner');
   document.getElementById('shoppingPanel').classList.toggle('active',tab==='shopping');
   const rp=document.getElementById('recipesPanel'); if(rp) rp.classList.toggle('active',tab==='recipes');
-  document.querySelector('.month-nav').classList.toggle('hidden',tab==='recipes');
-  panelTitle.textContent = tab === 'dinner' ? 'Dinner Schedule' : tab === 'recipes' ? 'Recipe Book' : 'Shopping List';
+  const pp=document.getElementById('pantryPanel'); if(pp) pp.classList.toggle('active',tab==='pantry');
+  document.querySelector('.month-nav').classList.toggle('hidden',tab==='recipes'||tab==='pantry');
+  panelTitle.textContent = {dinner:'Dinner Schedule',recipes:'Recipe Book',pantry:'Pantry'}[tab] || 'Shopping List';
   document.querySelectorAll('.table-toggle-btn').forEach(b => {
     const active = b.dataset.open === tab;
     b.classList.toggle('active',active);
@@ -121,6 +122,7 @@ function setTab(tab){
   });
   renderMonthNav();
   if(tab==='recipes'){ if(window.renderRecipes) window.renderRecipes(); return; }
+  if(tab==='pantry'){ if(window.renderPantry) window.renderPantry(); return; }
   if(tab==='dinner') renderDinner(); else renderShopping();
 }
 window.openKitchen = openPanel;
@@ -129,7 +131,7 @@ document.querySelectorAll('.table-toggle-btn').forEach(b => b.addEventListener('
 document.querySelectorAll('.primary-tab').forEach(b => b.addEventListener('click',()=>setTab(b.dataset.tab)));
 document.getElementById('closeBtn').addEventListener('click',closePanel);
 scrim.addEventListener('click',closePanel);
-document.addEventListener('keydown',e=>{ if(e.key==='Escape') closePanel(); });
+document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; const sh=document.getElementById('rbSheet'); if(sh&&sh.classList.contains('open')){ sh.classList.remove('open'); return; } closePanel(); });
 
 function renderMonthNav(){
   document.getElementById('monthLabel').textContent = `${monthName()} ${current().year}`;

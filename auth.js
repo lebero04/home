@@ -62,16 +62,16 @@ async function start(){
   const sw = await sb.from('menu_swaps').select('month_id,ingredient,replacement,status');
   window.MENU_SWAPS = (sw.data || []);
   const s = document.createElement('script');
-  s.src = 'app.js?v=2027-01u';
+  s.src = 'app.js?v=2027-01w';
   s.onload = () => { gate.classList.add('hidden'); room.classList.remove('hidden'); };
   document.body.appendChild(s);
   if (window.HOME_ROLE === 'owner') {
     const c = document.createElement('script');
     c.src = 'closet.js?v=1';
     document.body.appendChild(c);
-    const rs = document.createElement('script');
-    rs.src = 'recipes.js?v=2';
-    s.addEventListener('load', () => document.body.appendChild(rs));
+    s.addEventListener('load', () => {
+      ['recipes.js?v=3', 'pantry.js?v=1'].forEach((src) => { const x = document.createElement('script'); x.src = src; document.body.appendChild(x); });
+    });
   }
 }
 

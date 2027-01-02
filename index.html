@@ -10,7 +10,9 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=2027-01b" />
   <link rel="stylesheet" href="private.css?v=3" />
-  <link rel="stylesheet" href="fun.css?v=17" />
+  <link rel="stylesheet" href="fun.css?v=18" />
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Karla:wght@400;500;700&display=swap" rel="stylesheet">
 </head>
 <body>
   <div class="gate" id="gate">
@@ -57,6 +59,9 @@
         <button class="table-toggle-btn" data-open="recipes" aria-pressed="false" data-owner-only>
           <span class="toggle-icon">📖</span><span>Recipes</span>
         </button>
+        <button class="table-toggle-btn" data-open="pantry" aria-pressed="false" data-owner-only>
+          <span class="toggle-icon">🫙</span><span>Pantry</span>
+        </button>
       </div>
     </div>
 
@@ -76,6 +81,7 @@
         <button class="primary-tab active" data-tab="dinner" role="tab">Dinner Schedule</button>
         <button class="primary-tab" data-tab="shopping" role="tab">Shopping List</button>
         <button class="primary-tab" data-tab="recipes" role="tab" data-owner-only>Recipe Book</button>
+        <button class="primary-tab" data-tab="pantry" role="tab" data-owner-only>Pantry</button>
       </div>
 
       <div class="month-nav">
@@ -113,17 +119,22 @@
           <button type="submit">Add</button>
         </form>
       </section>
-      <section class="tab-panel" id="recipesPanel" data-owner-only>
-        <input id="rbSearch" class="rb-search" type="search" placeholder="Search recipes, ingredients, notes…" autocomplete="off" />
-        <div class="shopping-mode rb-views" role="group" aria-label="Show">
-          <button class="mode-btn rb-view active" data-view="all">All</button>
-          <button class="mode-btn rb-view" data-view="tried">Tried</button>
-          <button class="mode-btn rb-view" data-view="new">Want to try</button>
-        </div>
-        <div id="rbChips" class="rb-chips"></div>
-        <div id="rbCount" class="rb-count"></div>
-        <div id="rbList" class="rb-list"><p class="section-copy">Loading recipes…</p></div>
-        <div id="rbSheet" class="rb-sheet" aria-label="Recipe"></div>
+      <section class="tab-panel ms" id="recipesPanel" data-owner-only>
+        <div class="ms-masthead"><div class="ms-kicker">From our kitchen</div><div class="ms-book-title">The Recipe Book</div><div id="rbCount" class="ms-count"></div></div>
+        <input id="rbSearch" class="ms-search" type="search" placeholder="Search by dish, ingredient or note" autocomplete="off" />
+        <div id="rbChips" class="ms-chips"></div>
+        <div id="rbList" class="ms-grid"><p class="ms-empty">Loading…</p></div>
+        <div id="rbSheet" class="ms-sheet" aria-label="Recipe"></div>
+      </section>
+      <section class="tab-panel ms" id="pantryPanel" data-owner-only>
+        <div class="ms-masthead"><div class="ms-kicker">What's on the shelf</div><div class="ms-book-title">The Pantry</div><div class="ms-count">Estimated from what we bought, what we had and what we've cooked since</div></div>
+        <div id="ptSummary" class="pt-summary"></div>
+        <input id="ptSearch" class="ms-search" type="search" placeholder="Search items or stores" autocomplete="off" />
+        <div id="ptList" class="pt-list"><p class="ms-empty">Loading…</p></div>
+        <section class="ms-sec pt-receipts"><h3>Receipts</h3>
+          <p class="ms-fine">Send receipt photos to Claude in any chat. Items, prices and the store get logged here, and that's what sets each item's usual store and price.</p>
+          <ul id="ptReceipts" class="ms-log"></ul>
+        </section>
       </section>
     </aside>
 
@@ -148,6 +159,6 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="auth.js?v=2027-01v"></script>
+  <script src="auth.js?v=2027-01w"></script>
 </body>
 </html>
